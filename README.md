@@ -96,3 +96,17 @@ The source has been updated on GitHub. The live Netlify URLs could not be opened
 ### Official question sourcing gate
 
 The current database contains 4,560 published **School Practice / Original practice** questions across 57 complete sets. It contains no source-verified WAEC, JAMB or NECO question sets. Official sets must not be published unless the exam board/source, year, URL and content permission are confirmed. The database enforces source metadata and a year for verified exam-board questions; each published set must contain exactly 80 distinct questions for the current Brain Arena delivery format.
+
+ 
+### Official past-question import workflow (database ready)
+
+The database now has an admin-only source and rights-clearance register:
+
+- `past_question_import_batches` stores exam board, year, subject, difficulty, source identity and URL, permission basis, permission evidence, rights confirmation, and review state.
+- `past_question_import_items` stores the 80 numbered multiple-choice questions and their answer explanations for a batch.
+- Both tables have RLS enabled and only admin-role accounts can access them.
+- `approve_past_question_import_batch(uuid)` requires an admin, explicit rights confirmation, and exactly 80 distinct complete questions.
+- `publish_past_question_import_batch(uuid)` requires an approved, rights-cleared batch and publishes exactly 80 questions with verified source metadata. It refuses to overwrite an existing published set for the same board, year, subject and difficulty.
+- Both publishing functions are unavailable to anonymous users and require an authenticated admin role at execution time.
+
+This is a database workflow, not a claim that any official question content has been obtained or licensed. The import register currently starts empty. Do not mark a batch rights-cleared unless the actual source and permission basis have been checked.
