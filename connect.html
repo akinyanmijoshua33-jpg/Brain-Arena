@@ -155,7 +155,7 @@ async function openChat(id){
  $("chatMeta").textContent=activeMembers.length+" members · "+(activeType==="group"?"Group reading and chat":"Private conversation");
  $("addMember").classList.toggle("hidden",activeType!=="group"||!activeMembers.some(m=>m.user_id===currentUser.id&&["owner","admin"].includes(m.member_role)));
  $("sendForm").classList.remove("hidden");
- const {data:msgs,error}=await sb.from("connect_messages").select("id,sender_id,body,created_at,edited_at,deleted_at").eq("conversation_id",id).order("created_at",{ascending:true}).limit(300);
+ const {data:msgs,error}=await sb.from("connect_messages").select("id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,media_name,media_mime").eq("conversation_id",id).order("created_at",{ascending:true}).limit(300);
  if(error){say("chatStatus",error.message,true);return}
  drawMessages(msgs||[]);
  await sb.from("connect_conversation_members").update({last_read_at:new Date().toISOString()}).eq("conversation_id",id).eq("user_id",currentUser.id);
