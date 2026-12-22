@@ -147,3 +147,11 @@ The WAEC, JAMB and NECO references above are research starting points, not permi
 - Publishing writes the rights status, rights holder, evidence URL and review timestamp into each `past_questions` row. The database constraint prevents an official set from being published without these fields.
 - Approval and publication RPCs are executable by authenticated users only and independently verify the caller's admin role.
 - The import workflow is currently database-backed. A dedicated admin screen and real signed-in administrator end-to-end test remain outstanding.
+
+### Admin import form alignment
+
+- The admin import page now offers only written permission, an open licence, or verified public-domain material as publishable rights bases.
+- Every official import requires a separate rights-evidence URL and an explicit rights-holder/licensor name.
+- The import form describes each 80-question batch as a Brain Arena study set, not automatically as a complete official exam paper.
+- The service-worker cache was advanced to v7 so browsers can fetch the updated import page.
+- The project currently has one administrator account. The existing workflow performs the approval and publication actions after the admin confirms the evidence; a second-person independent review workflow has not yet been implemented.
