@@ -120,3 +120,13 @@ This is a database workflow, not a claim that any official question content has 
 - **Import decision:** No new official question rows were imported as a result of this research. The verified official-question count remains zero. The intake register must be completed with a real source, exact year, subject, rights basis and evidence before an administrator can approve and publish a batch.
 
 The WAEC, JAMB and NECO references above are research starting points, not permission grants. Source authenticity and permission to reproduce are separate checks.
+
+ 
+### Admin import page
+
+- Added `admin-past-question-import.html` and linked it from the signed-in admin dashboard.
+- The page requires Supabase sign-in and an admin role before showing the import workspace.
+- It validates the 80-row JSON payload in the browser, creates a source/rights batch, inserts the question records, then calls the database approval and publication functions.
+- The database independently repeats the critical checks; browser-side validation is not treated as a security boundary.
+- Service worker cache is now `brain-arena-v6` and includes the import page.
+- The page's inline JavaScript passed a syntax check. It has not yet been tested with a real administrator account or a rights-cleared sample batch.
