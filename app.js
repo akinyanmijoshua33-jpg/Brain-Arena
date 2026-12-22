@@ -199,7 +199,7 @@ function answer(i,b){
   });
   if(!correct) b.classList.add("wrong");
   else score++;
-  answers.push({question:q.q,selected,correct:q.ans,was_correct:correct,explanation:q.why});
+  answers.push({question:q.q,selected,correct:q.ans,was_correct:correct,explanation:q.why,options:q.opts});
   $("scoreNow").textContent="Score: "+score;
 
   const explanation=$("explanation");
@@ -212,6 +212,61 @@ function answer(i,b){
   explanation.classList.remove("hidden");
   $("nextQuestion").disabled=false;
 }
+
+function renderAnswerReview(){
+  const review=$("answerReview");
+  review.replaceChildren();
+  answers.forEach((item,index)=>{
+    const card=document.createElement("article");
+    card.className="answer-review-item";
+
+    const title=document.createElement("h4");
+    title.textContent="Question "+(index+1)+": "+item.question;
+
+    const status=document.createElement("p");
+    status.className=item.was_correct?"review-correct":"review-wrong";
+    status.textContent=item.was_correct?"Your answer was correct.":"Your answer was not correct.";
+
+    const selectedIndex=item.selected.charCodeAt(0)-65;
+    const correctIndex=item.correct.charCodeAt(0)-65;
+    const selected=document.createElement("p");
+    selected.textContent="Your answer: "+item.selected+". "+(item.options[selectedIndex]||"");
+    const correct=document.createElement("p");
+    correct.textContent="Correct answer: "+item.correct+". "+(item.options[correctIndex]||"");
+    const explanation=document.createElement("p");
+    explanation.textContent="Explanation: "+(item.explanation||"No explanation has been added yet.");
+
+    const ask=document.createElement("button");
+    ask.className="secondary";
+    ask.textContent="Ask AI about this answer";
+    const feedback=document.createElement("p");
+    feedback.className="muted";
+
+    ask.onclick=async()=>{
+      const optionLines=item.options.map((option,i)=>String.fromCharCode(65+i)+". "+option).join("\n");
+      const prompt="Please explain this question in simple, step-by-step language.\n\nQuestion: "+item.question+"\n\nOptions:\n"+optionLines+"\n\nMy answer: "+item.selected+"\nCorrect answer: "+item.correct+"\n\nCurrent explanation: "+(item.explanation||"Not provided");
+      window.open("https://chatgpt.com","_blank","noopener");
+      try{
+        await navigator.clipboard.writeText(prompt);
+        feedback.textContent="Question copied. Paste it into ChatGPT in the new tab.";
+      }catch(error){
+        const fallback=document.createElement("textarea");
+        fallback.value=prompt;
+        fallback.setAttribute("aria-label","Prompt to copy into ChatGPT");
+        card.appendChild(fallback);
+        fallback.focus();
+        fallback.select();
+        feedback.textContent="Automatic copy was blocked. Copy the prompt from the text box.";
+      }
+    };
+
+    card.append(title,status,selected,correct,explanation,ask,feedback);
+    review.appendChild(card);
+  });
+  review.classList.add("hidden");
+  $("viewAllAnswers").textContent="View all answers";
+}
+
 async function finish(){
   const total=qs.length;
   const history=JSON.parse(localStorage.getItem("ba_results")||"[]");
@@ -243,11 +298,12 @@ async function finish(){
   $("finalScore").textContent=score+"/"+total;
   $("resultTitle").textContent=percentage>=80?"Excellent work!":percentage>=50?"Good effort!":"Keep practising!";
   $("resultSummary").textContent="You scored "+percentage+"% in "+subject+" at "+activeSetMeta.difficulty+" difficulty.";
-  $("resultSaved").textContent="Your result and answer review are saved on this device.";
+  $("resultSaved").textContent="Your result and selected answers are saved on this device.";
+  renderAnswerReview();
   show("results");
 }
 
-$("startBtn").onclick=async()=>{show("subjects");await loadCatalog()};$("howBtn").onclick=()=>show("how");$("homeLink").onclick=e=>{e.preventDefault();show("home")};document.querySelectorAll("[data-home]").forEach(b=>b.onclick=()=>show("home"));document.querySelectorAll("[data-subjects]").forEach(b=>b.onclick=async()=>{show("subjects");await loadCatalog()});$("payNow").onclick=()=>show("payment");$("examBoard").addEventListener("change",refreshPicker);$("examYear").addEventListener("change",refreshPicker);$("examSubject").addEventListener("change",refreshPicker);$("examDifficulty").addEventListener("change",refreshPicker);$("startPastQuestions").onclick=startSelectedSet;$("copyAccount").onclick=async()=>{try{await navigator.clipboard.writeText(ACCOUNT_NUMBER);$("copyAccount").textContent="Copied!"}catch(e){$("copyAccount").textContent=ACCOUNT_NUMBER}};
+$("startBtn").onclick=async()=>{show("subjects");await loadCatalog()};$("howBtn").onclick=()=>show("how");$("homeLink").onclick=e=>{e.preventDefault();show("home")};document.querySelectorAll("[data-home]").forEach(b=>b.onclick=()=>show("home"));document.querySelectorAll("[data-subjects]").forEach(b=>b.onclick=async()=>{show("subjects");await loadCatalog()});$("payNow").onclick=()=>show("payment");$("examBoard").addEventListener("change",refreshPicker);$("examYear").addEventListener("change",refreshPicker);$("examSubject").addEventListener("change",refreshPicker);$("examDifficulty").addEventListener("change",refreshPicker);$("startPastQuestions").onclick=startSelectedSet;$("viewAllAnswers").onclick=()=>{const review=$("answerReview");const hidden=review.classList.toggle("hidden");$("viewAllAnswers").textContent=hidden?"View all answers":"Hide answer review";};$("copyAccount").onclick=async()=>{try{await navigator.clipboard.writeText(ACCOUNT_NUMBER);$("copyAccount").textContent="Copied!"}catch(e){$("copyAccount").textContent=ACCOUNT_NUMBER}};
 $("paymentForm").addEventListener("submit",async e=>{e.preventDefault();let msg=$("paymentMessage"),btn=$("submitPayment");msg.className="";msg.textContent="";if(!sb){msg.className="error";msg.textContent="Supabase is not connected. App manager: add the Supabase publishable key in app.js and complete the setup in README.md before taking real payments.";return}let file=$("receipt").files[0];if(!file){msg.className="error";msg.textContent="Please attach the transfer receipt.";return}if(file.size>5*1024*1024){msg.className="error";msg.textContent="Receipt must be 5 MB or smaller.";return}let payload={student_name:$("studentName").value.trim(),student_email:$("studentEmail").value.trim().toLowerCase(),payment_reference:$("paymentRef").value.trim(),payment_date:new Date($("paymentTime").value).toISOString(),note:$("paymentNote").value.trim()};btn.disabled=true;btn.textContent="Submitting…";try{let path=`${Date.now()}-${crypto.randomUUID()}.${(file.name.split(".").pop()||"bin").replace(/[^a-z0-9]/gi,"")}`;let up=await sb.storage.from("payment-receipts").upload(path,file,{contentType:file.type||"application/octet-stream"});if(up.error)throw new Error("Receipt upload failed: "+up.error.message);let res=await sb.from("payment_submissions").insert({...payload,receipt_path:up.data.path,status:"pending"});if(res.error){await sb.storage.from("payment-receipts").remove([up.data.path]);throw new Error("Submission failed: "+res.error.message)}localStorage.setItem("ba_student_email",payload.student_email);msg.className="success";msg.textContent="Submission received for admin review. It is NOT approved yet. Wait for the administrator's decision. Admin email notification still needs server-side setup.";e.target.reset()}catch(err){msg.className="error";msg.textContent=err.message||"Submission failed. Please try again.";console.error(err)}finally{btn.disabled=false;btn.textContent="Submit for admin approval"}});
 $("nextQuestion").onclick=()=>{if(chosen===null)return;if(qi<qs.length-1){qi++;drawQ()}else finish()};$("exitQuiz").onclick=async()=>{show("subjects");await loadCatalog()};$("againBtn").onclick=startSelectedSet;$("adminOpen").onclick=()=>show("admin");
 $("adminLogin").onsubmit=async e=>{e.preventDefault();let m=$("adminMessage");if(!sb){m.className="error";m.textContent="Supabase is not connected.";return}let {data,error}=await sb.auth.signInWithPassword({email:$("adminEmail").value.trim(),password:$("adminPassword").value});if(error){m.className="error";m.textContent="Sign-in failed: "+error.message;return}if(data.user.email.toLowerCase()!==ADMIN_EMAIL){await sb.auth.signOut();m.className="error";m.textContent="This is not the designated administrator account.";return}$("adminLoginBox").classList.add("hidden");$("adminDashboard").classList.remove("hidden");loadSubmissions()};
