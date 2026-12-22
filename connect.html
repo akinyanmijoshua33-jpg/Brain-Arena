@@ -83,11 +83,12 @@ async function enter(){
  if(error||!ok){await sb.auth.signOut();say("authStatus","Connect requires a confirmed email and an account without an active restriction.",true);return}
  $("auth").classList.add("hidden");$("app").classList.remove("hidden");$("signOut").classList.remove("hidden");
  await loadAll();
+ startLeaderboardAutoRefresh();
  const {data:isAdmin}=await sb.rpc("connect_is_admin");
  if(isAdmin===true){$("openReports").classList.remove("hidden")}
 }
 $("login").onsubmit=async e=>{e.preventDefault();$("loginBtn").disabled=true;const {error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)say("authStatus",error.message,true);else await enter();$("loginBtn").disabled=false};
-$("signOut").onclick=async()=>{if(realtime)await sb.removeChannel(realtime);await sb.auth.signOut();currentUser=null;activeId=null;await enter()};
+$("signOut").onclick=async()=>{if(realtime)await sb.removeChannel(realtime);if(leaderboardRealtime)await sb.removeChannel(leaderboardRealtime);if(leaderboardRefreshTimer)clearInterval(leaderboardRefreshTimer);if(leaderboardDebounce)clearTimeout(leaderboardDebounce);realtime=null;leaderboardRealtime=null;leaderboardRefreshTimer=null;await sb.auth.signOut();currentUser=null;activeId=null;await enter()};
 async function loadAll(){
  const {data:profile}=await sb.from("connect_profiles").select("display_name,username").eq("user_id",currentUser.id).maybeSingle();
  $("displayName").value=profile?.display_name||currentUser.user_metadata?.display_name||"";$("helloLine").textContent="Hello, "+(profile?.display_name||currentUser.user_metadata?.display_name||"Joshua");
@@ -96,6 +97,9 @@ async function loadAll(){
  people=directory||[];drawPeople();drawLeaderboard();
  await loadThreads();
 }
+async function refreshLeaderboard(){if(!currentUser)return;const {data,error}=await sb.rpc("connect_student_directory");if(error){console.warn("Leaderboard auto-refresh:",error.message);return}people=data||[];drawPeople();drawLeaderboard()}
+function scheduleLeaderboardRefresh(){if(leaderboardDebounce)clearTimeout(leaderboardDebounce);leaderboardDebounce=setTimeout(()=>refreshLeaderboard(),450)}
+function startLeaderboardAutoRefresh(){if(leaderboardRealtime)sb.removeChannel(leaderboardRealtime);leaderboardRealtime=sb.channel("connect-leaderboard-live-"+currentUser.id).on("postgres_changes",{event:"*",schema:"public",table:"brain_arena_leaderboard"},scheduleLeaderboardRefresh).on("postgres_changes",{event:"*",schema:"public",table:"connect_profiles"},scheduleLeaderboardRefresh).subscribe();if(leaderboardRefreshTimer)clearInterval(leaderboardRefreshTimer);leaderboardRefreshTimer=setInterval(refreshLeaderboard,30000)}
 function setTab(name){document.querySelectorAll(".top-tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));["chats","status","communities"].forEach(t=>$(t+"Panel").classList.toggle("active",t===name));if(name==="communities")drawCommunities()}
 document.querySelectorAll(".top-tabs button").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
 $("headSearch").onclick=()=>{$("searchPeople").focus();setTab("chats")};
