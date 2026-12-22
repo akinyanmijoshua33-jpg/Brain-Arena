@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#173c32"><title>Official Question Import | Brain Arena</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--green:#174c3b;--gold:#d6a93a;--ink:#24231f;--muted:#77746d;--paper:#fffdf8;--line:#e9e1d0}
+*{box-sizing:border-box}body{margin:0;background:#f7f4ec;color:var(--ink);font:16px/1.5 system-ui,Arial,sans-serif}
+header{padding:14px max(5vw,18px);background:var(--green);color:#fff}header a{color:#fff;text-decoration:none;font-weight:800}
+main{max-width:900px;margin:auto;padding:24px 16px 60px}h1{color:var(--green);font-size:clamp(26px,5vw,40px)}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px;margin:16px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+label{display:block;font-size:13px;font-weight:750;margin:10px 0}input,select,textarea{display:block;width:100%;margin-top:6px;padding:11px;border:1px solid #d9d2c3;border-radius:9px;background:#fff;font:inherit;color:var(--ink)}
+textarea{min-height:220px;font-family:ui-monospace,monospace;font-size:13px}
+button{border:0;border-radius:10px;padding:12px 16px;margin:6px 4px 6px 0;font:inherit;font-weight:750;cursor:pointer;background:var(--green);color:white}
+button:disabled{opacity:.5;cursor:not-allowed}.alt{background:#f3e7c6;color:#503b0d}
+.muted{color:var(--muted)}#status{min-height:26px;font-weight:700}.error{color:#a12a22}.success{color:#17613e}
+.hidden{display:none!important}.notice{background:#f3e7c6;border-radius:10px;padding:12px}
+</style></head>
+<body>
+<header><a href="./index.html">🧠 Brain Arena</a></header>
+<main>
+<div class="muted">ADMINISTRATION · CONTENT QUALITY</div>
+<h1>Official question import</h1>
+<p class="muted">Admin-only workflow. Import only questions you have authority to reproduce. A source URL by itself is not proof of permission.</p>
+<section id="auth" class="card">
+<h2>Administrator sign-in</h2>
+<form id="login"><label>Email<input id="email" type="email" required autocomplete="username"></label><label>Password<input id="password" type="password" required autocomplete="current-password"></label><button id="loginBtn">Sign in</button></form>
+<p id="authMsg" role="status"></p>
+</section>
+<section id="workspace" class="hidden">
+<div class="card">
+<div class="notice"><b>Publication rules</b><br>Each batch must contain exactly 80 distinct questions, all four options, a correct answer and an explanation. You must confirm the actual rights basis. Do not import third-party dumps or reproduce material without permission.</div>
+<h2>1. Source and rights details</h2>
+<form id="batchForm">
+<div class="grid">
+<label>Exam board<select id="board" required><option>WAEC</option><option>JAMB</option><option>NECO</option></select></label>
+<label>Exam year<input id="year" type="number" min="2010" max="2026" required></label>
+<label>Subject<input id="subject" maxlength="100" required placeholder="e.g. Biology"></label>
+<label>Difficulty<select id="difficulty" required><option>Foundation</option><option>Intermediate</option><option>Advanced</option></select></label>
+<label>Source name<input id="sourceName" maxlength="180" required placeholder="Official source / authorised publisher"></label>
+<label>Source URL<input id="sourceUrl" type="url" required placeholder="https://..."></label>
+<label>Permission basis<select id="basis" required><option value="Official_public_release">Official public release (republication permitted)</option><option value="Written_permission">Written permission</option><option value="Open_license">Open licence</option><option value="User_owned_original">Original content owned by Brain Arena</option><option value="Other_approved_basis">Other approved basis</option></select></label>
+<label>Permission evidence URL<input id="evidenceUrl" type="url" placeholder="https://... (required for permission/licence)"></label>
+</div>
+<label>Document / paper reference<input id="docRef" maxlength="200" placeholder="Paper code, session, document ID, pages"></label>
+<label>Rights and provenance notes<textarea id="notes" required minlength="20" rows="3" placeholder="Explain where the questions came from and why Brain Arena may reproduce them. Include permission scope and any attribution requirements."></textarea></label>
+<label><input id="rights" type="checkbox" required style="display:inline;width:auto"> I have checked the source and confirm Brain Arena has permission to reproduce this content, including its answer options and explanations.</label>
+<h2>2. Paste the 80 question records</h2>
+<p class="muted">Paste a JSON array of exactly 80 objects. Each object needs: question_number, question_text, option_a, option_b, option_c, option_d, correct_option, explanation. Optional: topic_id (a valid syllabus topic UUID).</p>
+<textarea id="items" required spellcheck="false" placeholder='[{"question_number":1,"question_text":"...","option_a":"...","option_b":"...","option_c":"...","option_d":"...","correct_option":"A","explanation":"..."}]'></textarea>
+<button id="publishBtn" type="submit">Validate, approve and publish 80 questions</button>
+</form>
+<p id="status" role="status" aria-live="polite"></p>
+</div>
+<div class="card"><h2>Sign out</h2><button class="alt" id="logout">Sign out</button></div>
+</section>
+</main>
+<script>
+const SUPABASE_URL="https://wgticiijleeurkhoztlf.supabase.co";
+const SUPABASE_KEY="sb_publishable_upur5uILYLF32ymOFf18Xg_mAQ1Byhc";
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+function message(id,text,error=false){$(id).textContent=text;$(id).className=error?"error":""}
+async function enter(){
+ const {data:{session}}=await sb.auth.getSession();
+ if(!session){$("auth").classList.remove("hidden");$("workspace").classList.add("hidden");return}
+ const {data:role,error}=await sb.from("user_roles").select("role").eq("user_id",session.user.id).eq("role","admin").maybeSingle();
+ if(error||!role){await sb.auth.signOut();message("authMsg","This account does not have administrator access.",true);return}
+ $("auth").classList.add("hidden");$("workspace").classList.remove("hidden");
+}
+$("login").onsubmit=async e=>{e.preventDefault();$("loginBtn").disabled=true;const {error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)message("authMsg",error.message,true);else await enter();$("loginBtn").disabled=false};
+$("logout").onclick=async()=>{await sb.auth.signOut();$("workspace").classList.add("hidden");$("auth").classList.remove("hidden")};
+$("batchForm").onsubmit=async e=>{
+ e.preventDefault();const btn=$("publishBtn");btn.disabled=true;message("status","Validating source details and the 80 question records…");
+ try{
+  const board=$("board").value,year=Number($("year").value),subject=$("subject").value.trim(),difficulty=$("difficulty").value;
+  const basis=$("basis").value,sourceUrl=$("sourceUrl").value.trim(),evidence=$("evidenceUrl").value.trim(),notes=$("notes").value.trim();
+  if(!/^https?:\/\//i.test(sourceUrl))throw new Error("Enter a valid source URL.");
+  if(!["Official_public_release","User_owned_original"].includes(basis)&&!/^https?:\/\//i.test(evidence))throw new Error("This permission basis requires a permission evidence URL.");
+  if(!$("rights").checked)throw new Error("Confirm rights clearance before import.");
+  let rows;try{rows=JSON.parse($("items").value)}catch(err){throw new Error("The question data is not valid JSON: "+err.message)}
+  if(!Array.isArray(rows)||rows.length!==80)throw new Error("The import must contain exactly 80 question objects.");
+  const required=["question_text","option_a","option_b","option_c","option_d","correct_option","explanation"];
+  const seen=new Set();
+  rows.forEach((q,i)=>{
+   if(Number(q.question_number)!==i+1)throw new Error("Question numbers must run from 1 to 80 without gaps.");
+   required.forEach(k=>{if(typeof q[k]!=="string"||!q[k].trim())throw new Error("Question "+(i+1)+" is missing "+k+".")});
+   if(!["A","B","C","D"].includes(q.correct_option))throw new Error("Question "+(i+1)+" has an invalid correct_option.");
+   const normalized=q.question_text.trim().replace(/\s+/g," ").toLowerCase();
+   if(seen.has(normalized))throw new Error("Duplicate question text found at question "+(i+1)+".");
+   seen.add(normalized);
+   if(q.topic_id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(q.topic_id))throw new Error("Question "+(i+1)+" has an invalid topic UUID.");
+  });
+  const {data:{user}}=await sb.auth.getUser();if(!user)throw new Error("Your session expired. Sign in again.");
+  const {data:batch,error:batchError}=await sb.from("past_question_import_batches").insert({
+   exam_board:board,exam_year:year,subject_name:subject,difficulty,source_name:$("sourceName").value.trim(),
+   source_url:sourceUrl,source_document_reference:$("docRef").value.trim()||null,
+   permission_basis:basis,permission_evidence_url:evidence||null,permission_notes:notes,
+   rights_confirmed:true,expected_question_count:80,submitted_by:user.id,status:"draft"
+  }).select("id").single();
+  if(batchError)throw batchError;
+  const payload=rows.map(q=>({
+   batch_id:batch.id,question_number:Number(q.question_number),question_text:q.question_text.trim(),
+   option_a:q.option_a.trim(),option_b:q.option_b.trim(),option_c:q.option_c.trim(),option_d:q.option_d.trim(),
+   correct_option:q.correct_option,explanation:q.explanation.trim(),topic_id:q.topic_id||null
+  }));
+  const {error:itemError}=await sb.from("past_question_import_items").insert(payload);
+  if(itemError)throw new Error("Batch "+batch.id+" was created but question rows were not saved: "+itemError.message);
+  const {data:approved,error:approveError}=await sb.rpc("approve_past_question_import_batch",{p_batch_id:batch.id});
+  if(approveError)throw new Error("Batch saved but approval failed. Batch ID: "+batch.id+". "+approveError.message);
+  const {data:published,error:publishError}=await sb.rpc("publish_past_question_import_batch",{p_batch_id:batch.id});
+  if(publishError)throw new Error("Batch approved but publication failed. Batch ID: "+batch.id+". "+publishError.message);
+  message("status","Published successfully: "+published.question_count+" questions. Batch ID: "+batch.id,false);
+  $("batchForm").reset();
+ }catch(err){message("status",err.message||"Import failed.",true)}
+ finally{btn.disabled=false}
+};
+sb.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){ $("workspace").classList.add("hidden");$("auth").classList.remove("hidden") }});
+enter();
+</script>
+</body></html>
