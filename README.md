@@ -155,3 +155,13 @@ The WAEC, JAMB and NECO references above are research starting points, not permi
 - The import form describes each 80-question batch as a Brain Arena study set, not automatically as a complete official exam paper.
 - The service-worker cache was advanced to v7 so browsers can fetch the updated import page.
 - The project currently has one administrator account. The existing workflow performs the approval and publication actions after the admin confirms the evidence; a second-person independent review workflow has not yet been implemented.
+
+### Connect: direct messages and reading groups
+
+- The Connect upgrade is recorded in `connect-upgrade.sql` and has been applied to the linked Supabase project.
+- New conversations are restricted to `direct` and `group`; the legacy eight subject-room records were converted to groups while preserving their messages and memberships.
+- `connect.html` provides confirmed-account sign-in, direct messages, reading-group creation, group member invitations, message read receipts, profile display-name editing, and a points leaderboard without rank badges.
+- Display names are saved in `connect_profiles` and copied to existing Brain Arena leaderboard records. The directory prioritises the saved Connect profile name.
+- Direct-message creation checks verified account status, active restrictions and mutual blocks. Group member invitations are restricted to group owners/admins.
+- The frontend is connected to Supabase using the public publishable key only; no service-role key is exposed.
+- A real multi-account browser test is still required for sending, reading, group invitations, and realtime updates.
