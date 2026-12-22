@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2d1b12">
+<title>Academic Centre | Brain Arena</title>
+<meta name="description" content="Study SS1 to SS3 topics across all three terms with Brain Arena.">
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="academic-page">
+<header class="academic-header">
+ <a class="academic-brand" href="index.html"><b>BA</b><span><strong>Brain Arena</strong><small>ACADEMIC CENTRE</small></span></a>
+ <div><a class="academic-back" href="index.html">Home</a> <button id="logoutBtn" class="academic-logout hidden" type="button">Sign out</button></div>
+</header>
+<main class="academic-main">
+ <section class="academic-hero">
+  <div class="academic-eyebrow">NERDC · WAEC · NECO</div>
+  <h1>Build understanding.<br><span>One topic at a time.</span></h1>
+  <p>Choose your class and term, unlock your learning space, and work through the syllabus at your pace.</p>
+ </section>
+ <section id="authCard" class="academic-card academic-auth">
+  <h2 id="authTitle">Sign in to continue</h2>
+  <div class="academic-tabs"><button type="button" id="loginTab" class="active">Sign in</button><button type="button" id="signupTab">Create account</button></div>
+  <form id="authForm">
+   <label id="nameWrap" class="hidden">Full name<input id="fullName" maxlength="100" autocomplete="name"></label>
+   <label>Email<input id="email" type="email" required maxlength="200" autocomplete="email"></label>
+   <label>Password<input id="password" type="password" required minlength="8" autocomplete="current-password"></label>
+   <button id="authSubmit" class="academic-primary" type="submit">Sign in</button>
+   <p id="authMessage" class="academic-message" role="status" aria-live="polite"></p>
+  </form>
+  <p class="academic-muted">A confirmed email address is required before a free trial can begin.</p>
+ </section>
+ <section id="academicApp" class="hidden">
+  <section class="academic-card">
+   <div class="academic-eyebrow">YOUR LEARNING SPACE</div><h2>Select class and term</h2>
+   <div class="academic-select-grid">
+    <label>Class<select id="classLevel"><option>SS1</option><option>SS2</option><option>SS3</option></select></label>
+    <label>Term<select id="term"><option>First Term</option><option>Second Term</option><option>Third Term</option></select></label>
+   </div>
+   <p id="accessMessage" class="academic-message" role="status" aria-live="polite">Checking your access…</p>
+  </section>
+  <section id="accessPanel" class="academic-card academic-access hidden">
+   <div class="academic-trial-mark">3 DAYS</div><div>
+    <div class="academic-eyebrow">YOUR FIRST STEP</div><h2 id="accessTitle">Your 3-day free trial is ready</h2>
+    <p id="accessDescription">Activate a one-time trial for the selected class and term. The clock starts only when you activate it.</p>
+    <button id="startTrialBtn" class="academic-primary" type="button">Start my 3-day free trial</button>
+    <p id="trialMessage" class="academic-message" role="status" aria-live="polite"></p>
+    <a class="academic-premium-link" href="index.html">View Premium options →</a>
+   </div>
+  </section>
+  <section id="contentPanel" class="academic-card hidden">
+   <div class="academic-eyebrow">SYLLABUS CONTENT</div><h2 id="contentTitle">Your topics</h2>
+   <p id="entitlementLabel" class="academic-muted"></p>
+   <label>Subject<select id="subjectSelect"><option value="">Choose a subject</option></select></label>
+   <div id="topicsList" class="academic-topics"><p class="academic-muted">Choose a subject to see its published topics.</p></div>
+  </section>
+ </section>
+</main>
+<footer class="academic-footer">© <span id="year"></span> Brain Arena · LEARN · PRACTISE · GROW</footer>
+<script>
+const SUPABASE_URL="https://wgticiijleeurkhoztlf.supabase.co";
+const SUPABASE_KEY="sb_publishable_upur5uILYLF32ymOFf18Xg_mAQ1Byhc";
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+let mode="login",entering=null,currentAccess=null;
+function say(id,message,error=false){const el=$(id);el.textContent=message||"";el.className="academic-message"+(error?" error":"");}
+function authMode(next){
+ mode=next;$("loginTab").classList.toggle("active",mode==="login");$("signupTab").classList.toggle("active",mode==="signup");
+ $("nameWrap").classList.toggle("hidden",mode!=="signup");$("fullName").required=mode==="signup";
+ $("authTitle").textContent=mode==="signup"?"Create your Brain Arena account":"Sign in to continue";
+ $("authSubmit").textContent=mode==="signup"?"Create account":"Sign in";
+ $("password").autocomplete=mode==="signup"?"new-password":"current-password";say("authMessage","");
+}
+$("loginTab").onclick=()=>authMode("login");$("signupTab").onclick=()=>authMode("signup");
+$("authForm").onsubmit=async e=>{
+ e.preventDefault();const email=$("email").value.trim().toLowerCase(),password=$("password").value,btn=$("authSubmit");
+ btn.disabled=true;say("authMessage","Please wait…");
+ try{
+  if(mode==="signup"){
+   const fullName=$("fullName").value.trim();if(!fullName)throw new Error("Enter your full name.");
+   const result=await sb.auth.signUp({email,password,options:{data:{full_name:fullName},emailRedirectTo:location.origin+location.pathname}});
+   if(result.error)throw result.error;
+   if(!result.data.session){authMode("login");say("authMessage","Account created. Check your email for the confirmation link, then return here to sign in.");}
+   else await enterAppOnce();
+  }else{
+   const result=await sb.auth.signInWithPassword({email,password});if(result.error)throw result.error;await enterAppOnce();
+  }
+ }catch(err){say("authMessage",err.message||"Authentication failed.",true);}finally{btn.disabled=false;}
+};
+async function enterApp(){
+ const result=await sb.auth.getSession(),session=result.data.session;
+ if(!session){$("authCard").classList.remove("hidden");$("academicApp").classList.add("hidden");$("logoutBtn").classList.add("hidden");return;}
+ if(!session.user.email_confirmed_at){$("authCard").classList.remove("hidden");$("academicApp").classList.add("hidden");$("logoutBtn").classList.add("hidden");say("authMessage","Please confirm your email using the link we sent, then return here to sign in.",true);return;}
+ $("authCard").classList.add("hidden");$("academicApp").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");await checkAccess(false);
+}
+function enterAppOnce(){if(entering)return entering;entering=enterApp().finally(()=>{entering=null;});return entering;}
+$("logoutBtn").onclick=async()=>{await sb.auth.signOut();$("academicApp").classList.add("hidden");$("authCard").classList.remove("hidden");$("logoutBtn").classList.add("hidden");};
+function currentClass(){return $("classLevel").value;}function currentTerm(){return $("term").value;}
+$("classLevel").onchange=()=>checkAccess(false);$("term").onchange=()=>checkAccess(false);
+async function checkAccess(startTrial){
+ $("accessMessage").textContent="Checking access for "+currentClass()+" · "+currentTerm()+"…";
+ $("accessPanel").classList.add("hidden");$("contentPanel").classList.add("hidden");
+ const result=await sb.rpc("academic_access_status",{p_class_level:currentClass(),p_term:currentTerm(),p_start_trial:!!startTrial});
+ if(result.error){say("accessMessage",result.error.message,true);return;}
+ const data=result.data;currentAccess=data;
+ if(data&&data.allowed){
+  $("accessMessage").textContent="Access confirmed for "+currentClass()+" · "+currentTerm()+".";
+  $("accessPanel").classList.add("hidden");$("contentPanel").classList.remove("hidden");
+  $("contentTitle").textContent=currentClass()+" · "+currentTerm();
+  $("entitlementLabel").textContent=data.reason==="premium"?"Premium access is active.":"Your 3-day trial is active until "+new Date(data.expires_at).toLocaleString()+".";
+  await loadSubjects();return;
+ }
+ $("contentPanel").classList.add("hidden");$("accessPanel").classList.remove("hidden");
+ $("startTrialBtn").classList.toggle("hidden",!data||data.reason!=="trial_available");
+ if(data&&data.reason==="trial_available"){
+  $("accessTitle").textContent="Your 3-day free trial is ready";
+  $("accessDescription").textContent="Activate one 3-day trial for "+currentClass()+" · "+currentTerm()+". It starts only when you tap the button and cannot be restarted after expiry.";
+  $("accessMessage").textContent="A free trial is available for this class and term.";
+ }else if(data&&data.reason==="trial_expired"){
+  $("accessTitle").textContent="This trial has expired";
+  $("accessDescription").textContent="Your one-time trial for "+currentClass()+" · "+currentTerm()+" has ended. Premium access gives you 30 days of access.";
+  $("accessMessage").textContent="Trial expired on "+new Date(data.expires_at).toLocaleString()+".";
+ }else{
+  $("accessTitle").textContent="Premium access required";$("accessDescription").textContent="This class and term need an active trial or Premium access.";
+  $("accessMessage").textContent="No active access was found.";
+ }
+}
+$("startTrialBtn").onclick=async()=>{
+ const btn=$("startTrialBtn");btn.disabled=true;say("trialMessage","Activating your trial…");
+ await checkAccess(true);
+ if(currentAccess&&currentAccess.allowed)say("trialMessage","Your 3-day trial is now active. Enjoy your learning.");
+ else say("trialMessage","The trial could not be activated. Review the message above.",true);
+ btn.disabled=false;
+};
+async function loadSubjects(){
+ const select=$("subjectSelect");select.innerHTML='<option value="">Choose a subject</option>';$("topicsList").innerHTML='<p class="academic-muted">Loading your subjects…</p>';
+ const result=await sb.from("syllabus_topics").select("subject_name").eq("class_level",currentClass()).eq("term",currentTerm()).eq("is_published",true).order("subject_name");
+ if(result.error){$("topicsList").textContent="Could not load subjects: "+result.error.message;return;}
+ const subjects=[...new Set((result.data||[]).map(x=>x.subject_name).filter(Boolean))];
+ subjects.forEach(name=>{const option=document.createElement("option");option.value=name;option.textContent=name;select.appendChild(option);});
+ $("topicsList").innerHTML=subjects.length?'<p class="academic-muted">Choose a subject to see its topics.</p>':'<p class="academic-muted">No published subjects were found for this class and term.</p>';
+ select.onchange=()=>loadTopics(select.value);
+}
+async function loadTopics(subject){
+ const box=$("topicsList");if(!subject){box.innerHTML='<p class="academic-muted">Choose a subject to see its topics.</p>';return;}
+ box.innerHTML='<p class="academic-muted">Loading topics…</p>';
+ const result=await sb.from("syllabus_topics").select("id,topic_number,topic_title,learning_outcomes,topic_content").eq("class_level",currentClass()).eq("term",currentTerm()).eq("subject_name",subject).eq("is_published",true).order("topic_number");
+ if(result.error){box.textContent="Could not load topics: "+result.error.message;return;}
+ box.innerHTML="";if(!result.data||!result.data.length){box.textContent="No published topics were found for this subject.";return;}
+ result.data.forEach(topic=>{
+  const details=document.createElement("details");details.className="academic-topic";
+  const summary=document.createElement("summary"),number=document.createElement("span"),title=document.createElement("strong");
+  number.className="academic-topic-number";number.textContent=String(topic.topic_number).padStart(2,"0");title.textContent=topic.topic_title||"Untitled topic";
+  summary.append(number,title);details.appendChild(summary);
+  if(topic.learning_outcomes){const outcomes=document.createElement("p");outcomes.className="academic-outcomes";outcomes.textContent="Learning outcomes: "+topic.learning_outcomes;details.appendChild(outcomes);}
+  const content=document.createElement("div");content.className="academic-topic-content";content.textContent=topic.topic_content||"Study notes for this topic are being prepared.";details.appendChild(content);box.appendChild(details);
+ });
+}
+sb.auth.onAuthStateChange((event,session)=>{
+ if(event==="SIGNED_OUT"){$("authCard").classList.remove("hidden");$("academicApp").classList.add("hidden");$("logoutBtn").classList.add("hidden");}
+ if(event==="SIGNED_IN"&&session&&session.user.email_confirmed_at)void enterAppOnce();
+});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)void enterAppOnce();});
+$("year").textContent=new Date().getFullYear();void enterAppOnce();
+</script>
+</body>
+</html>
