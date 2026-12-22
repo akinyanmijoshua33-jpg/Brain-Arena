@@ -7,11 +7,11 @@
 <style>
 :root{color-scheme:dark;--bg:#07111c;--panel:#101d2d;--panel2:#17263a;--green:#087b68;--mint:#27c6ad;--gold:#d6b45b;--text:#edf4f6;--muted:#91a0ae;--line:#24364a}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:14px/1.42 system-ui,-apple-system,Segoe UI,Arial,sans-serif}
-body{padding-bottom:env(safe-area-inset-bottom)}header{height:62px;background:#0c1725;border-bottom:1px solid var(--line);padding:8px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:20}header a{color:#f5fbfb;text-decoration:none;font-weight:800;font-size:17px}
+body{padding-bottom:env(safe-area-inset-bottom)}header{height:76px;background:#07111c;border:0;padding:10px 18px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:30}header .brand{display:flex;align-items:center;gap:12px}header .avatar{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#159d8d,#087b68);font-weight:800;font-size:17px;color:#fff}header .brand-copy{display:flex;flex-direction:column;line-height:1.2}header .brand-copy strong{font-size:19px;font-weight:750}header .brand-copy small{font-size:12px;color:#aab5bf;margin-top:4px}header .head-actions{display:flex;align-items:center;gap:18px}header .head-actions button{background:transparent;color:#f1f5f6;padding:5px;font-size:21px;width:32px;height:36px;border-radius:8px}header .head-actions button:hover{background:#172635}.top-tabs{height:52px;display:grid;grid-template-columns:repeat(3,1fr);position:sticky;top:76px;z-index:29;background:#07111c;border-bottom:1px solid #1b2b37}.top-tabs button{position:relative;border-radius:0;background:transparent;color:#b4bec7;font-size:14px;font-weight:650;padding:0 5px}.top-tabs button.active{color:#20d69b}.top-tabs button.active:after{content:"";position:absolute;bottom:0;left:0;right:0;height:3px;background:#20d69b}.top-tabs button:focus-visible{outline:2px solid #20d69b;outline-offset:-3px}
 main{max-width:1100px;margin:auto;padding:12px 12px 28px}.muted{color:var(--muted)}h1{font-size:21px;margin:0;color:#f4fbfb}h2{font-size:15px;margin:0 0 10px}.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:13px;margin:9px 0}
 button,input,textarea,select{font:inherit}button{border:0;border-radius:11px;padding:9px 13px;background:var(--green);color:#fff;font-weight:700;cursor:pointer}button.alt{background:#20364a;color:#d9f4ef}button:disabled{opacity:.5}
 input,textarea,select{width:100%;padding:11px 12px;border:1px solid #31465b;border-radius:12px;background:#0a1725;color:var(--text);margin:4px 0 8px;outline:none}input:focus,textarea:focus{border-color:var(--mint)}label{display:block;font-size:12px;font-weight:700;margin:8px 0}
-.layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:10px;align-items:start}.list{max-height:55vh;overflow:auto}.person,.thread{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 7px;border-bottom:1px solid #1e3042}.person:last-child,.thread:last-child{border:0}.person small,.thread small{display:block;color:var(--muted);font-size:11px}.thread button{flex:1;text-align:left;background:transparent;color:var(--text);padding:8px}
+.layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:10px;align-items:start}.tab-panel{display:none}.tab-panel.active{display:block}.tab-empty{min-height:180px;display:grid;place-items:center;text-align:center;color:var(--muted);padding:25px}.tab-empty strong{display:block;color:var(--text);font-size:15px;margin-bottom:5px}.list{max-height:55vh;overflow:auto}.person,.thread{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 7px;border-bottom:1px solid #1e3042}.person:last-child,.thread:last-child{border:0}.person small,.thread small{display:block;color:var(--muted);font-size:11px}.thread button{flex:1;text-align:left;background:transparent;color:var(--text);padding:8px}
 .chat-card{height:calc(100dvh - 112px);min-height:490px;display:flex;flex-direction:column;overflow:hidden;padding:0}.chat-head{padding:12px 14px;border-bottom:1px solid var(--line);background:#101d2d;display:flex;justify-content:space-between;align-items:center;gap:8px}
 #messages{flex:1;min-height:0;overflow:auto;background-color:#091522;background-image:radial-gradient(#203247 0.65px,transparent .65px);background-size:16px 16px;padding:13px 11px;scroll-behavior:smooth}
 .bubble{max-width:min(82%,520px);width:max-content;padding:9px 12px;border-radius:15px 15px 15px 5px;margin:6px 0;background:#1b2b40;border:1px solid #263b52;overflow-wrap:anywhere;box-shadow:0 1px 2px #0002}
@@ -24,9 +24,9 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #31465b;bord
 </style>
 </head>
 <body>
-<header><a href="./index.html">🧠 Brain Arena</a><button id="signOut" class="alt hidden">Sign out</button></header>
+<header><div class="brand"><div class="avatar">BA</div><div class="brand-copy"><strong>Connect</strong><small id="helloLine">Hello, Joshua</small></div></div><div class="head-actions"><button id="headSearch" type="button" title="Search people">⌕</button><button id="headMenu" type="button" title="More options">⋮</button><button id="signOut" class="alt hidden" title="Sign out">↪</button></div></header>
+<nav class="top-tabs" aria-label="Connect sections"><button type="button" class="active" data-tab="chats">Chats</button><button type="button" data-tab="status">Status</button><button type="button" data-tab="communities">Communities</button></nav>
 <main>
-<div class="muted" style="font-size:11px;letter-spacing:.12em">BRAIN ARENA</div><h1>Connect</h1>
 <section id="auth" class="card">
 <h2>Sign in to Connect</h2><p class="muted">Use your confirmed Brain Arena account.</p>
 <form id="login"><label>Email<input id="email" type="email" autocomplete="username" required></label><label>Password<input id="password" type="password" autocomplete="current-password" required></label><button id="loginBtn">Sign in</button></form>
@@ -41,7 +41,7 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #31465b;bord
 <p class="muted">Your display name is saved to your Brain Arena profile and used in Connect and the leaderboard. No rank badges are shown.</p>
 <p id="profileStatus" role="status"></p>
 </div>
-<div class="layout">
+<div id="chatsPanel" class="tab-panel active"><div class="layout">
 <aside>
 <div class="card"><h2>Conversations</h2><div id="threads" class="list muted">Loading conversations…</div></div>
 <div class="card"><h2>Find people</h2><input id="searchPeople" placeholder="Search by name or username"><div id="people" class="list"></div></div>
@@ -60,7 +60,9 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #31465b;bord
 <div class="card"><h2>Leaderboard</h2><p class="muted">Points are shown without rank badges.</p><div id="leaderboard" class="list"></div></div>
 <div id="adminReports" class="admin-report hidden"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>Community reports · Admin only</h2><button id="refreshReports" class="alt" type="button">Refresh</button></div><div id="reportList" class="muted" style="font-size:11px;margin-top:5px">Loading…</div></div>
 </section>
-</div>
+</div></div>
+<div id="statusPanel" class="tab-panel"><div class="card tab-empty"><div><strong>Status</strong>Share updates with your Connect contacts. Status updates will appear here.</div></div></div>
+<div id="communitiesPanel" class="tab-panel"><div class="card"><h2>Communities</h2><div id="communityThreads" class="list"></div></div></div>
 </section>
 </main>
 <script>
@@ -87,12 +89,18 @@ $("login").onsubmit=async e=>{e.preventDefault();$("loginBtn").disabled=true;con
 $("signOut").onclick=async()=>{if(realtime)await sb.removeChannel(realtime);await sb.auth.signOut();currentUser=null;activeId=null;await enter()};
 async function loadAll(){
  const {data:profile}=await sb.from("connect_profiles").select("display_name,username").eq("user_id",currentUser.id).maybeSingle();
- $("displayName").value=profile?.display_name||currentUser.user_metadata?.display_name||"";
+ $("displayName").value=profile?.display_name||currentUser.user_metadata?.display_name||"";$("helloLine").textContent="Hello, "+(profile?.display_name||currentUser.user_metadata?.display_name||"Joshua");
  const {data:directory,error}=await sb.rpc("connect_student_directory");
  if(error){say("profileStatus",error.message,true);return}
  people=directory||[];drawPeople();drawLeaderboard();
  await loadThreads();
 }
+function setTab(name){document.querySelectorAll(".top-tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));["chats","status","communities"].forEach(t=>$(t+"Panel").classList.toggle("active",t===name));if(name==="communities")drawCommunities()}
+document.querySelectorAll(".top-tabs button").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
+$("headSearch").onclick=()=>{$("searchPeople").focus();setTab("chats")};
+$("headMenu").onclick=()=>{if(currentUser)signOutMenu()};
+function signOutMenu(){const ok=confirm("Sign out of Brain Arena Connect?");if(ok)$("signOut").click()}
+function drawCommunities(){const box=$("communityThreads");box.replaceChildren();const groups=threads.filter(t=>t.conversation_type==="group");groups.forEach(t=>{const line=el("div","thread");const b=el("button","",t.displayTitle||"Community");b.onclick=()=>{setTab("chats");openChat(t.id)};line.append(b);box.append(line)});if(!groups.length)box.append(el("p","muted","No communities yet. Create a reading group to get started."))}
 function drawPeople(){
  const q=$("searchPeople").value.trim().toLowerCase();
  const filtered=people.filter(p=>p.user_id!==currentUser.id&&((p.display_name||"").toLowerCase().includes(q)||(p.username||"").toLowerCase().includes(q)));
@@ -137,7 +145,7 @@ async function loadThreads(){
   const line=el("div","thread");const b=el("button","",t.displayTitle||t.title||"Direct message");b.appendChild(el("small","",t.conversation_type==="group"?"Reading group":"Direct message"));b.onclick=()=>openChat(t.id);
   line.append(b);box.append(line);
  }
- if(!threads.length)box.append(el("p","muted","No conversations yet. Message someone or create a reading group."));
+ if(!threads.length)box.append(el("p","muted","No conversations yet. Message someone or create a reading group."));drawCommunities();
 }
 async function openDirect(target,name){
  say("chatStatus","Opening conversation…");
