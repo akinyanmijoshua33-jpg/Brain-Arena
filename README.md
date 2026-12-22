@@ -37,3 +37,22 @@ A static ZIP alone cannot safely approve transactions or send emails. Do these s
 
 ## Important limitation to finish before production
 The current quiz lock reads a local browser access record, so it is not yet a tamper-proof premium gate or cross-device login system. The admin approval function writes the correct 14-day access record, but the student access-check/login flow needs to be connected to that record for secure production access. The email alert is not live until the Edge Functions and Resend secrets are configured. Test with a non-payment test reference first.
+
+ 
+## Past Questions (new)
+
+- Open `past-questions.html` from the home page.
+- Students can create an account or sign in with Supabase Auth.
+- The page loads available sets from the Supabase question catalog.
+- Each available set contains exactly 80 distinct published questions.
+- Students choose Foundation, Intermediate or Advanced difficulty.
+- Correct answers and explanations are returned only after a student submits an answer.
+- Answer attempts are saved to the signed-in student's account and the completed set has an answer-review screen.
+- The database enforces two free set starts per subject. Active approved Premium access is checked against the student's authenticated email and the premium access expiry.
+- The question-delivery, answer-submission and answer-review RPCs require authentication. Direct access to the answer-bearing legacy retrieval function is restricted to the service role.
+
+### Current content limitation
+
+The 57 currently available sets are School Practice sets: 19 subjects × 3 difficulty levels × 80 questions = 4,560 original practice questions. They are not represented as official WAEC/JAMB past questions. The database currently has no source-verified year-specific WAEC/JAMB question sets, so those options will appear only when properly sourced and verified content is added.
+
+The Past Questions page has been added to the GitHub source. It still needs end-to-end testing with a confirmed student account, a second account that reaches the free-set limit, and an active Premium account. GitHub source changes do not by themselves prove that the Netlify deployment has updated.
