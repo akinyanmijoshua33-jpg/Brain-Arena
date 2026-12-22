@@ -180,6 +180,7 @@ async function openChat(id){
  activeMembers=latestMembers||[];
  realtime=sb.channel("connect-chat-"+id)
   .on("postgres_changes",{event:"INSERT",schema:"public",table:"connect_messages",filter:"conversation_id=eq."+id},()=>refreshMessages())
+  .on("postgres_changes",{event:"UPDATE",schema:"public",table:"connect_messages",filter:"conversation_id=eq."+id},()=>refreshMessages())
   .on("postgres_changes",{event:"UPDATE",schema:"public",table:"connect_conversation_members",filter:"conversation_id=eq."+id},()=>refreshMessages())
   .subscribe();
 }
