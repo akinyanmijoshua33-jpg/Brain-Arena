@@ -110,3 +110,13 @@ The database now has an admin-only source and rights-clearance register:
 - Both publishing functions are unavailable to anonymous users and require an authenticated admin role at execution time.
 
 This is a database workflow, not a claim that any official question content has been obtained or licensed. The import register currently starts empty. Do not mark a batch rights-cleared unless the actual source and permission basis have been checked.
+
+ 
+### Exam-board source research notes (22 December 2026)
+
+- **WAEC:** Its official Nigeria portal links to WAEC e-Learning for subject study guides and past-exam insights: https://www.waeconline.org.ng/e-learning . WAEC Nigeria's FAQ also directs candidates to its e-learning platform for practice questions: http://e-learning.waecnigeria.com . These are authoritative places to study and verify exam context, but public availability alone is not a licence to copy and republish the question text in Brain Arena.
+- **JAMB:** The official JAMB website and e-Facility are authoritative for exam and candidate information. JAMB has also published a warning that purported "digital questions" claiming to cover past CBT questions can be fake. Do not import third-party question dumps as verified JAMB questions without independent provenance and rights clearance. Reference: https://www.jamb.gov.ng/Speeches-Presentation/POLICY_2021.pdf
+- **NECO:** The official starting point for notices and downloadable examination resources is https://neco.gov.ng/ . The reviewed official page did not establish an openly licensed past-question archive. Treat third-party NECO papers as unverified until provenance and permission are checked.
+- **Import decision:** No new official question rows were imported as a result of this research. The verified official-question count remains zero. The intake register must be completed with a real source, exact year, subject, rights basis and evidence before an administrator can approve and publish a batch.
+
+The WAEC, JAMB and NECO references above are research starting points, not permission grants. Source authenticity and permission to reproduce are separate checks.
