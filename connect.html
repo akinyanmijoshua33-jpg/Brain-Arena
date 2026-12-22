@@ -156,7 +156,7 @@ async function openChat(id){
  $("chatMeta").textContent=activeMembers.length+" members · "+(activeType==="group"?"Group reading and chat":"Private conversation");
  $("addMember").classList.toggle("hidden",activeType!=="group"||!activeMembers.some(m=>m.user_id===currentUser.id&&["owner","admin"].includes(m.member_role)));
  $("sendForm").classList.remove("hidden");
- const {data:msgs,error}=await sb.from("connect_messages").select("id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,media_name,media_mime").eq("conversation_id",id).not("id","in","(00000000-0000-0000-0000-000000000000)").order("created_at",{ascending:true}).limit(300);
+ const {data:msgs,error}=await sb.from("connect_messages").select("id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,media_name,media_mime,reply_to,forwarded_from").eq("conversation_id",id).not("id","in","(00000000-0000-0000-0000-000000000000)").order("created_at",{ascending:true}).limit(300);
  if(error){say("chatStatus",error.message,true);return}
  const {data:hiddenRows}=await sb.from("connect_message_hidden").select("message_id").eq("user_id",currentUser.id);const hiddenIds=new Set((hiddenRows||[]).map(x=>x.message_id));drawMessages((msgs||[]).filter(x=>!hiddenIds.has(x.id)));
  await sb.from("connect_conversation_members").update({last_read_at:new Date().toISOString()}).eq("conversation_id",id).eq("user_id",currentUser.id);
@@ -167,11 +167,17 @@ async function openChat(id){
   .on("postgres_changes",{event:"UPDATE",schema:"public",table:"connect_conversation_members",filter:"conversation_id=eq."+id},()=>refreshMessages())
   .subscribe();
 }
-async function refreshMessages(){if(!activeId)return;const {data:members}=await sb.from("connect_conversation_members").select("user_id,last_read_at,member_role").eq("conversation_id",activeId);activeMembers=members||[];const {data}=await sb.from("connect_messages").select("id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,media_name,media_mime").eq("conversation_id",activeId).order("created_at",{ascending:true}).limit(300);const {data:hiddenRows}=await sb.from("connect_message_hidden").select("message_id").eq("user_id",currentUser.id);const hiddenIds=new Set((hiddenRows||[]).map(x=>x.message_id));drawMessages((data||[]).filter(x=>!hiddenIds.has(x.id)))}
+async function refreshMessages(){if(!activeId)return;const {data:members}=await sb.from("connect_conversation_members").select("user_id,last_read_at,member_role").eq("conversation_id",activeId);activeMembers=members||[];const {data}=await sb.from("connect_messages").select("id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,media_name,media_mime,reply_to,forwarded_from").eq("conversation_id",activeId).order("created_at",{ascending:true}).limit(300);const {data:hiddenRows}=await sb.from("connect_message_hidden").select("message_id").eq("user_id",currentUser.id);const hiddenIds=new Set((hiddenRows||[]).map(x=>x.message_id));drawMessages((data||[]).filter(x=>!hiddenIds.has(x.id)))}
 function drawMessages(rows){
  const box=$("messages");box.replaceChildren();
  rows.forEach(m=>{
   const b=el("div","bubble"+(m.sender_id===currentUser.id?" mine":""));
+  b.dataset.messageId=m.id;
+  b.addEventListener("contextmenu",e=>{e.preventDefault();showMessageMenu(m,b,e.clientX,e.clientY)});
+  b.addEventListener("touchstart",e=>{const t=e.touches[0];longPressTimer=setTimeout(()=>showMessageMenu(m,b,t.clientX,t.clientY),480)},{passive:true});
+  ["touchend","touchmove","touchcancel"].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(longPressTimer),{passive:true}));
+  if(m.reply_to)b.append(el("small","", "↩ Reply"));
+  if(m.forwarded_from)b.append(el("small","", "Forwarded"));
   b.append(el("div","",m.deleted_at?"Message deleted":m.body));
   const read=m.sender_id===currentUser.id&&activeMembers.some(x=>x.user_id!==currentUser.id&&x.last_read_at&&new Date(x.last_read_at)>=new Date(m.created_at));
   if(m.media_path&&m.message_type==="voice"){const a=document.createElement("audio");a.controls=true;a.preload="none";sb.storage.from("connect-media").createSignedUrl(m.media_path,3600).then(({data})=>{if(data?.signedUrl)a.src=data.signedUrl});b.append(a)}
