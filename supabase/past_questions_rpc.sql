@@ -226,3 +226,7 @@ grant execute on function public.get_past_question_catalog() to anon, authentica
 grant execute on function public.get_past_question_set(text, integer, text, text) to anon, authenticated, service_role;
 
 commit;
+
+-- Explicit post-creation grants (safe to run more than once).
+grant execute on function public.get_past_question_catalog() to anon, authenticated, service_role;
+grant execute on function public.get_past_question_set(text, integer, text, text) to anon, authenticated, service_role;
