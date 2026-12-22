@@ -13,25 +13,44 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-<header>
-<a href="#" id="homeLink"><b class="logo">BA</b><span><b>Brain Arena</b><small>LEARN · PRACTISE · GROW</small></span></a>
+<header class="site-header">
+<a href="#" id="homeLink" class="site-brand"><b class="logo">BA</b><span><b>Brain Arena</b><small>LEARN · PRACTISE · GROW</small></span></a>
+<nav class="site-nav" aria-label="Main navigation">
+<a href="academic-centre.html">Academic Centre</a><a href="past-questions.html">Past Questions</a><a href="connect.html">Connect</a>
+</nav>
 <button class="ghost" id="adminOpen">Admin</button>
 </header>
 <main>
 <section id="home" class="screen hero">
+<div class="hero-copy">
+<div class="hero-kicker"><span class="live-dot"></span> THE NEXT GENERATION LEARNING PLATFORM</div>
 <div class="eyebrow">YOUR NEXT LEVEL STARTS HERE</div>
-<h1>Train your brain.<br><span>Own the exam.</span></h1>
-<p>Practise by subject, understand every answer, and track your progress.</p>
-<button class="primary" id="startBtn">Start practising →</button>
-<button class="secondary" onclick="location.href='past-questions.html'">Past Questions →</button>
-<button class="secondary" onclick="location.href='academic-centre.html'">Academic Centre →</button>
-<button class="secondary" onclick="location.href='connect.html'">Connect →</button>
-<button class="secondary" onclick="location.href='past-questions.html'">Student sign in / create account →</button>
-<button class="secondary" id="howBtn">How premium works</button>
-<div class="stats">
-<b>30 <small>questions per subject</small></b>
-<b>30 days <small>premium access</small></b>
-<b><s>₦1,500</s> ₦1,000 <small>promo fee · until 31 Jan 2027</small></b>
+<h1>Think sharper.<br><span>Go further.</span></h1>
+<p>Build real understanding, practise with purpose and turn every study session into measurable progress.</p>
+<div class="hero-actions">
+<button class="primary" id="startBtn">Start practising <span aria-hidden="true">↗</span></button>
+<button class="secondary" onclick="location.href='academic-centre.html'">Explore Academic Centre</button>
+</div>
+<div class="hero-trust"><span>✦</span> Designed for ambitious learners <i></i> Built for progress</div>
+</div>
+<div class="hero-visual" aria-label="Brain Arena learning dashboard preview">
+<div class="visual-orbit orbit-one"></div><div class="visual-orbit orbit-two"></div>
+<div class="visual-card visual-main">
+<div class="visual-top"><span class="mini-brand">BA</span><span class="visual-label">YOUR LEARNING OVERVIEW</span><span class="visual-status">● LIVE</span></div>
+<div class="visual-greeting">Keep building momentum.</div>
+<div class="visual-subtitle">Every focused session moves you forward.</div>
+<div class="visual-metrics"><div><strong>80</strong><small>Practice questions</small></div><div><strong>3</strong><small>Learning paths</small></div></div>
+<div class="visual-progress-label"><span>Weekly consistency</span><b>On track</b></div><div class="visual-progress"><span></span></div>
+<div class="visual-subjects"><span>🧬 Biology</span><span>⚗ Chemistry</span><span>📚 English</span></div>
+</div>
+<div class="floating-note"><span>✦</span><div><b>Learn. Practise. Grow.</b><small>Your next level starts here.</small></div></div>
+<div class="visual-star star-one">✧</div><div class="visual-star star-two">✦</div>
+</div>
+<div class="hero-bottom">
+<div class="hero-stat"><b>SS1–SS3</b><small>Structured learning</small></div>
+<div class="hero-stat"><b>80-question sets</b><small>Past-question practice</small></div>
+<div class="hero-stat"><b>3-day trial</b><small>Explore before Premium</small></div>
+<div class="hero-stat"><b>₦1,000</b><small>30-day Premium promo</small></div>
 </div>
 </section>
 <section id="subjects" class="screen hidden">
