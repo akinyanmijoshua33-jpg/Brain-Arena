@@ -228,7 +228,8 @@ function showMessageMenu(m,b,x,y){
  document.body.append(menu);openedMenu=menu;
  const w=250,h=Math.min(340,actions.length*39);menu.style.left=Math.max(8,Math.min(x,innerWidth-w-8))+"px";menu.style.top=Math.max(8,Math.min(y,innerHeight-h-8))+"px";
 }
-\nasync function loadReports(){
+
+async function loadReports(){
  const box=$("reportList");box.textContent="Loading reports…";
  const {data,error}=await sb.from("connect_reports").select("id,reason,status,created_at,reporter_id,reported_user_id,conversation_id,message_id").order("created_at",{ascending:false}).limit(30);
  if(error){box.textContent=error.message;return}
