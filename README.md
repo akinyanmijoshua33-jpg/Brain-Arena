@@ -130,3 +130,11 @@ The WAEC, JAMB and NECO references above are research starting points, not permi
 - The database independently repeats the critical checks; browser-side validation is not treated as a security boundary.
 - Service worker cache is now `brain-arena-v6` and includes the import page.
 - The page's inline JavaScript passed a syntax check. It has not yet been tested with a real administrator account or a rights-cleared sample batch.
+
+### Past Questions sourcing and rights controls
+
+- The current catalogue contains 57 School Practice sets: 19 subjects across Foundation, Intermediate and Advanced, with 80 distinct questions in each set (4,560 published questions).
+- School Practice questions are original Brain Arena practice material and must not be represented as official WAEC, NECO or JAMB past questions.
+- The `past_questions` table records `rights_status`, `rights_holder`, `rights_evidence_url` and `rights_reviewed_at`.
+- Published official-board question text is blocked unless its source is verified and a documented public-domain, licensed or permission-granted reproduction basis is recorded. A link-only reference is not permission to reproduce question text.
+- Do not import copyrighted exam questions merely because they are publicly viewable online. Use official links, licensed material, public-domain content, or written permission where required.
