@@ -23,7 +23,7 @@ button:disabled{opacity:.5;cursor:not-allowed}.alt{background:#f3e7c6;color:#503
 <main>
 <div class="muted">ADMINISTRATION · CONTENT QUALITY</div>
 <h1>Official question import</h1>
-<p class="muted">Admin-only workflow. Import only questions you have authority to reproduce. A source URL by itself is not proof of permission.</p>
+<p class="muted">Admin-only workflow. Import only questions Brain Arena has documented permission to reproduce. A public source URL by itself is not proof of permission. Each batch is an 80-question study set, not necessarily a complete official examination paper.</p>
 <section id="auth" class="card">
 <h2>Administrator sign-in</h2>
 <form id="login"><label>Email<input id="email" type="email" required autocomplete="username"></label><label>Password<input id="password" type="password" required autocomplete="current-password"></label><button id="loginBtn">Sign in</button></form>
@@ -41,12 +41,12 @@ button:disabled{opacity:.5;cursor:not-allowed}.alt{background:#f3e7c6;color:#503
 <label>Difficulty<select id="difficulty" required><option>Foundation</option><option>Intermediate</option><option>Advanced</option></select></label>
 <label>Source name<input id="sourceName" maxlength="180" required placeholder="Official source / authorised publisher"></label>
 <label>Source URL<input id="sourceUrl" type="url" required placeholder="https://..."></label>
-<label>Permission basis<select id="basis" required><option value="Official_public_release">Official public release (reproduction permission separately confirmed)</option><option value="Written_permission">Written permission</option><option value="Open_license">Open licence</option><option value="User_owned_original">Original content owned by Brain Arena</option><option value="Other_approved_basis">Other approved basis</option></select></label>
-<label>Permission evidence URL<input id="evidenceUrl" type="url" placeholder="https://... (required for permission/licence)"></label>
+<label>Reproduction rights basis<select id="basis" required><option value="Written_permission">Written permission from rights holder</option><option value="Open_license">Open licence allowing reproduction</option><option value="Public_domain">Verified public-domain material</option></select></label>
+<label>Rights evidence URL<input id="evidenceUrl" type="url" required placeholder="https://... permission letter, licence terms or public-domain evidence"></label>
 </div>
 <label>Document / paper reference<input id="docRef" maxlength="200" placeholder="Paper code, session, document ID, pages"></label>
 <label>Rights and provenance notes<textarea id="notes" required minlength="20" rows="3" placeholder="Explain where the questions came from and why Brain Arena may reproduce them. Include permission scope and any attribution requirements."></textarea></label>
-<label><input id="rights" type="checkbox" required style="display:inline;width:auto"> I have checked the source and confirm Brain Arena has permission to reproduce this content, including its answer options and explanations.</label>
+<label><input id="rights" type="checkbox" required style="display:inline;width:auto"> I have personally checked the evidence and confirmed it permits Brain Arena to reproduce the question text, options and explanations for this use.</label>
 <h2>2. Paste the 80 question records</h2>
 <p class="muted">Paste a JSON array of exactly 80 objects. Each object needs: question_number, question_text, option_a, option_b, option_c, option_d, correct_option, explanation. Optional: topic_id (a valid syllabus topic UUID).</p>
 <textarea id="items" required spellcheck="false" placeholder='[{"question_number":1,"question_text":"...","option_a":"...","option_b":"...","option_c":"...","option_d":"...","correct_option":"A","explanation":"..."}]'></textarea>
@@ -78,7 +78,9 @@ $("batchForm").onsubmit=async e=>{
   const board=$("board").value,year=Number($("year").value),subject=$("subject").value.trim(),difficulty=$("difficulty").value;
   const basis=$("basis").value,sourceUrl=$("sourceUrl").value.trim(),evidence=$("evidenceUrl").value.trim(),notes=$("notes").value.trim();
   if(!/^https?:\/\//i.test(sourceUrl))throw new Error("Enter a valid source URL.");
-  if(!["Official_public_release","User_owned_original"].includes(basis)&&!/^https?:\/\//i.test(evidence))throw new Error("This permission basis requires a permission evidence URL.");
+  if(!/^https?:\/\//i.test(evidence))throw new Error("Enter the URL showing the licence, written permission or public-domain evidence.");
+  if(!["Written_permission","Open_license","Public_domain"].includes(basis))throw new Error("Choose a supported reproduction-rights basis.");
+  if(!/^https?:\/\//i.test(evidence))throw new Error("A valid rights evidence URL is required for every official import.");
   if(!$("rights").checked)throw new Error("Confirm rights clearance before import.");
   let rows;try{rows=JSON.parse($("items").value)}catch(err){throw new Error("The question data is not valid JSON: "+err.message)}
   if(!Array.isArray(rows)||rows.length!==80)throw new Error("The import must contain exactly 80 question objects.");
