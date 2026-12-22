@@ -56,3 +56,13 @@ The current quiz lock reads a local browser access record, so it is not yet a ta
 The 57 currently available sets are School Practice sets: 19 subjects × 3 difficulty levels × 80 questions = 4,560 original practice questions. They are not represented as official WAEC/JAMB past questions. The database currently has no source-verified year-specific WAEC/JAMB question sets, so those options will appear only when properly sourced and verified content is added.
 
 The Past Questions page has been added to the GitHub source. It still needs end-to-end testing with a confirmed student account, a second account that reaches the free-set limit, and an active Premium account. GitHub source changes do not by themselves prove that the Netlify deployment has updated.
+
+ 
+### Latest Past Questions hardening
+
+- A question attempt is now linked to its owning question-set session.
+- A unique database index prevents a second answer from being recorded for the same question in the same session.
+- Answer review returns only attempts linked to the signed-in user's own session.
+- Unauthenticated calls to session start, answer submission and answer review were checked and rejected by the authentication guard.
+- The Past Questions JavaScript passed another syntax check after these changes.
+- Added `sitemap.xml` entries for the home page and Past Questions page, plus `robots.txt` pointing crawlers to the sitemap.
