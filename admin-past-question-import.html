@@ -41,6 +41,7 @@ button:disabled{opacity:.5;cursor:not-allowed}.alt{background:#f3e7c6;color:#503
 <label>Difficulty<select id="difficulty" required><option>Foundation</option><option>Intermediate</option><option>Advanced</option></select></label>
 <label>Source name<input id="sourceName" maxlength="180" required placeholder="Official source / authorised publisher"></label>
 <label>Source URL<input id="sourceUrl" type="url" required placeholder="https://..."></label>
+<label>Rights holder / licensor<input id="rightsHolder" maxlength="180" required placeholder="Organisation or person who owns or grants the rights"></label>
 <label>Reproduction rights basis<select id="basis" required><option value="Written_permission">Written permission from rights holder</option><option value="Open_license">Open licence allowing reproduction</option><option value="Public_domain">Verified public-domain material</option></select></label>
 <label>Rights evidence URL<input id="evidenceUrl" type="url" required placeholder="https://... permission letter, licence terms or public-domain evidence"></label>
 </div>
@@ -99,7 +100,7 @@ $("batchForm").onsubmit=async e=>{
   const {data:batch,error:batchError}=await sb.from("past_question_import_batches").insert({
    exam_board:board,exam_year:year,subject_name:subject,difficulty,source_name:$("sourceName").value.trim(),
    source_url:sourceUrl,source_document_reference:$("docRef").value.trim()||null,
-   permission_basis:basis,permission_evidence_url:evidence||null,permission_notes:notes,
+   rights_holder:$("rightsHolder").value.trim(),permission_basis:basis,permission_evidence_url:evidence||null,permission_notes:notes,
    rights_confirmed:true,expected_question_count:80,submitted_by:user.id,status:"draft"
   }).select("id").single();
   if(batchError)throw batchError;
