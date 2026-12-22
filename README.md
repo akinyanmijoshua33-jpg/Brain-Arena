@@ -66,3 +66,19 @@ The Past Questions page has been added to the GitHub source. It still needs end-
 - Unauthenticated calls to session start, answer submission and answer review were checked and rejected by the authentication guard.
 - The Past Questions JavaScript passed another syntax check after these changes.
 - Added `sitemap.xml` entries for the home page and Past Questions page, plus `robots.txt` pointing crawlers to the sitemap.
+
+ 
+### Premium access and payment-linking correction
+
+- The main quiz page no longer trusts a browser-only `ba_access` local-storage value to unlock Premium.
+- It checks the signed-in student's own approved `premium_access` row and verifies that the access window is currently active.
+- The home page directs students to the shared sign-in/sign-up page before they submit payment.
+- Payment approval now requires a confirmed Supabase account matching the payment email.
+- Premium approval links access to the confirmed account found by email, rather than trusting a user ID supplied in a payment submission.
+- Premium access duration is 30 days, matching the database approval function and email notification.
+- Five existing approved Premium records were safely linked to matching confirmed accounts. None of those five records is currently within its active date window.
+- JavaScript syntax checks passed for both `app.js` and `past-questions.html`.
+
+### Deployment status
+
+The source has been updated on GitHub. The live Netlify URLs could not be opened by the available checker, so deployment and browser behaviour still require a real-device check after Netlify finishes publishing the latest commit.
