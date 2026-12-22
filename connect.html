@@ -15,7 +15,8 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #31465b;bord
 .chat-card{height:calc(100dvh - 112px);min-height:490px;display:flex;flex-direction:column;overflow:hidden;padding:0}.chat-head{padding:12px 14px;border-bottom:1px solid var(--line);background:#101d2d;display:flex;justify-content:space-between;align-items:center;gap:8px}
 #messages{flex:1;min-height:0;overflow:auto;background-color:#091522;background-image:radial-gradient(#203247 0.65px,transparent .65px);background-size:16px 16px;padding:13px 11px;scroll-behavior:smooth}
 .bubble{max-width:min(82%,520px);width:max-content;padding:9px 12px;border-radius:15px 15px 15px 5px;margin:6px 0;background:#1b2b40;border:1px solid #263b52;overflow-wrap:anywhere;box-shadow:0 1px 2px #0002}
-.bubble.mine{margin-left:auto;background:#075e50;border-color:#087461;border-radius:15px 15px 5px 15px}.bubble small{display:block;color:#b6c8cc;font-size:10px;margin-top:4px;text-align:right}.bubble audio{display:block;max-width:230px;width:100%;height:34px;margin-top:5px}
+.bubble{position:relative;touch-action:pan-y;user-select:text}.bubble.mine{margin-left:auto;background:#075e50;border-color:#087461;border-radius:15px 15px 5px 15px}.bubble small{display:block;color:#b6c8cc;font-size:10px;margin-top:4px;text-align:right}.bubble audio{display:block;max-width:230px;width:100%;height:34px;margin-top:5px}
+.message-menu{position:fixed;z-index:80;display:grid;grid-template-columns:repeat(2,minmax(100px,1fr));gap:3px;min-width:218px;max-width:250px;padding:6px;background:#172638;border:1px solid #3b5065;border-radius:13px;box-shadow:0 12px 35px #0009}.message-menu button{display:flex;align-items:center;gap:7px;text-align:left;background:transparent;color:#edf5f6;padding:7px 8px;border-radius:8px;font-size:12px;font-weight:600;min-height:32px}.message-menu button:active,.message-menu button:hover{background:#294258}.message-menu button.danger{color:#ffaaa5}.replying{font-size:11px;color:#8fe2d2;padding:5px 14px;background:#101d2d;border-top:1px solid #26384b}.replying button{float:right;padding:1px 6px;font-size:11px;background:#26394c}
 .send{display:flex;align-items:center;gap:7px;padding:9px 10px calc(9px + env(safe-area-inset-bottom));background:#101d2d;border-top:1px solid var(--line);position:sticky;bottom:0;z-index:5}.send textarea{flex:1;min-width:0;min-height:42px;max-height:100px;resize:none;margin:0;border-radius:22px;padding:11px 14px;background:#1a2a3d;border:1px solid #263c52}.send button{width:43px;height:43px;flex:0 0 43px;border-radius:50%;padding:0;font-size:17px}.send .mic{background:#1fc99b;color:#06251f}.send .recording{background:#d94c57;color:white;animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.65}}
 #chatStatus{margin:0;padding:0 12px 5px;background:#101d2d;font-size:11px}.directory{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:5px}.directory label{display:flex;align-items:center;gap:8px;font-weight:500;margin:4px}.directory input{width:auto;margin:0}.hidden{display:none!important}.error{color:#ff9a91}.success{color:#6ee0b8}
 .admin-report{padding:9px 11px;border:1px solid #26384c;border-radius:13px;background:#0c1826;margin-top:10px}.admin-report h2{font-size:13px;margin:0}.report-row{padding:8px 0;border-top:1px solid #23364a;font-size:12px}.report-row small{display:block;color:var(--muted)}
@@ -53,7 +54,7 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #31465b;bord
 <div class="card chat-card">
 <div class="chat-head"><div><h2 id="chatTitle" style="margin:0">Choose a conversation</h2><small id="chatMeta" class="muted">Your messages appear here.</small></div><button id="addMember" class="alt hidden">Add people</button></div>
 <div id="messages" aria-live="polite"><p class="muted">Open a direct message or group to begin.</p></div>
-<form id="sendForm" class="send hidden"><textarea id="messageText" maxlength="4000" placeholder="Message" required></textarea><button id="sendBtn" title="Send message">➤</button><button type="button" id="voiceBtn" class="mic" title="Record voice message">🎙</button></form>
+<div id="replyPreview" class="replying hidden"></div><form id="sendForm" class="send hidden"><textarea id="messageText" maxlength="4000" placeholder="Message" required></textarea><button id="sendBtn" title="Send message">➤</button><button type="button" id="voiceBtn" class="mic" title="Record voice message">🎙</button></form>
 <p id="chatStatus" role="status"></p>
 </div>
 <div class="card"><h2>Leaderboard</h2><p class="muted">Points are shown without rank badges.</p><div id="leaderboard" class="list"></div></div>
@@ -67,7 +68,7 @@ const SUPABASE_URL="https://wgticiijleeurkhoztlf.supabase.co";
 const SUPABASE_KEY="sb_publishable_upur5uILYLF32ymOFf18Xg_mAQ1Byhc";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
-let currentUser=null,people=[],threads=[],activeId=null,activeType=null,activeMembers=[],realtime=null,mediaRecorder=null,recordedChunks=[];
+let currentUser=null,people=[],threads=[],activeId=null,activeType=null,activeMembers=[],realtime=null,mediaRecorder=null,recordedChunks=[],replyToId=null,longPressTimer=null,openedMenu=null;
 function say(id,msg,error=false){$(id).textContent=msg;$(id).className=error?"error":""}
 function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n}
 function fmt(v){return new Date(v).toLocaleString()}
@@ -155,9 +156,9 @@ async function openChat(id){
  $("chatMeta").textContent=activeMembers.length+" members · "+(activeType==="group"?"Group reading and chat":"Private conversation");
  $("addMember").classList.toggle("hidden",activeType!=="group"||!activeMembers.some(m=>m.user_id===currentUser.id&&["owner","admin"].includes(m.member_role)));
  $("sendForm").classList.remove("hidden");
- const {data:msgs,error}=await sb.from("connect_messages").select("id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,media_name,media_mime").eq("conversation_id",id).order("created_at",{ascending:true}).limit(300);
+ const {data:msgs,error}=await sb.from("connect_messages").select("id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,media_name,media_mime").eq("conversation_id",id).not("id","in","(00000000-0000-0000-0000-000000000000)").order("created_at",{ascending:true}).limit(300);
  if(error){say("chatStatus",error.message,true);return}
- drawMessages(msgs||[]);
+ const {data:hiddenRows}=await sb.from("connect_message_hidden").select("message_id").eq("user_id",currentUser.id);const hiddenIds=new Set((hiddenRows||[]).map(x=>x.message_id));drawMessages((msgs||[]).filter(x=>!hiddenIds.has(x.id)));
  await sb.from("connect_conversation_members").update({last_read_at:new Date().toISOString()}).eq("conversation_id",id).eq("user_id",currentUser.id);
  const {data:latestMembers}=await sb.from("connect_conversation_members").select("user_id,last_read_at,member_role").eq("conversation_id",id);
  activeMembers=latestMembers||[];
@@ -166,7 +167,7 @@ async function openChat(id){
   .on("postgres_changes",{event:"UPDATE",schema:"public",table:"connect_conversation_members",filter:"conversation_id=eq."+id},()=>refreshMessages())
   .subscribe();
 }
-async function refreshMessages(){if(!activeId)return;const {data:members}=await sb.from("connect_conversation_members").select("user_id,last_read_at,member_role").eq("conversation_id",activeId);activeMembers=members||[];const {data}=await sb.from("connect_messages").select("id,sender_id,body,created_at,edited_at,deleted_at").eq("conversation_id",activeId).order("created_at",{ascending:true}).limit(300);drawMessages(data||[])}
+async function refreshMessages(){if(!activeId)return;const {data:members}=await sb.from("connect_conversation_members").select("user_id,last_read_at,member_role").eq("conversation_id",activeId);activeMembers=members||[];const {data}=await sb.from("connect_messages").select("id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,media_name,media_mime").eq("conversation_id",activeId).order("created_at",{ascending:true}).limit(300);drawMessages(data||[])}
 function drawMessages(rows){
  const box=$("messages");box.replaceChildren();
  rows.forEach(m=>{
@@ -183,8 +184,8 @@ function drawMessages(rows){
 $("sendForm").onsubmit=async e=>{
  e.preventDefault();if(!activeId)return;const body=$("messageText").value.trim();if(!body)return;
  $("sendBtn").disabled=true;
- const {error}=await sb.from("connect_messages").insert({conversation_id:activeId,sender_id:currentUser.id,body,message_type:"text"});
- if(error)say("chatStatus",error.message,true);else{$("messageText").value="";say("chatStatus","Message sent.");await refreshMessages()}
+ const {error}=await sb.from("connect_messages").insert({conversation_id:activeId,sender_id:currentUser.id,body,message_type:"text",reply_to:replyToId});
+ if(error)say("chatStatus",error.message,true);else{$("messageText").value="";replyToId=null;$("replyPreview").classList.add("hidden");say("chatStatus","Message sent.");await refreshMessages()}
  $("sendBtn").disabled=false;
 };
 $("groupForm").onsubmit=async e=>{
@@ -207,7 +208,27 @@ $("addMember").onclick=async()=>{
  await openChat(activeId);$("addMember").disabled=false;
 };
 
-async function loadReports(){
+
+function closeMessageMenu(){if(openedMenu){openedMenu.remove();openedMenu=null}}
+document.addEventListener("click",e=>{if(openedMenu&&!openedMenu.contains(e.target))closeMessageMenu()});
+function showMessageMenu(m,b,x,y){
+ closeMessageMenu();
+ const own=m.sender_id===currentUser.id,menu=el("div","message-menu");menu.setAttribute("role","menu");
+ const actions=[
+  ["↩","Reply",()=>{replyToId=m.id;$("replyPreview").textContent="Replying to: "+(m.body||"Voice message");const close=el("button","","×");close.onclick=()=>{$("replyPreview").classList.add("hidden");replyToId=null};$("replyPreview").append(close);$("replyPreview").classList.remove("hidden");$("messageText").focus()}],
+  ["▢","Copy",async()=>{try{await navigator.clipboard.writeText(m.body||"");say("chatStatus","Message copied.")}catch{say("chatStatus","Copy is unavailable in this browser.",true)}}],
+  ["➦","Forward",async()=>{if(!threads.length){say("chatStatus","No conversation available to forward to.",true);return}const choices=threads.map((t,i)=>(i+1)+". "+t.displayTitle).join("\n");const pick=Number(prompt("Forward to conversation:\n"+choices));const target=threads[pick-1];if(!target){say("chatStatus","Forward cancelled.");return}const {error}=await sb.from("connect_messages").insert({conversation_id:target.id,sender_id:currentUser.id,body:m.body||"Forwarded voice message",message_type:m.message_type||"text",media_path:m.media_path||null,media_name:m.media_name||null,media_mime:m.media_mime||null,forwarded_from:m.id});say("chatStatus",error?error.message:"Message forwarded.",!!error)}],
+  ["📌","Pin",async()=>{const {data:existing}=await sb.from("connect_pinned_messages").select("message_id").eq("message_id",m.id).eq("pinned_by",currentUser.id).maybeSingle();let error;if(existing){({error}=await sb.from("connect_pinned_messages").delete().eq("message_id",m.id).eq("pinned_by",currentUser.id));say("chatStatus",error?error.message:"Pin removed.",!!error)}else{({error}=await sb.from("connect_pinned_messages").insert({message_id:m.id,conversation_id:activeId,pinned_by:currentUser.id}));say("chatStatus",error?error.message:"Message pinned.",!!error)}}]
+ ];
+ if(own)actions.push(["✎","Edit",async()=>{const next=prompt("Edit message:",m.body||"");if(next===null||!next.trim())return;const {error}=await sb.from("connect_messages").update({body:next.trim(),edited_at:new Date().toISOString()}).eq("id",m.id).eq("sender_id",currentUser.id);say("chatStatus",error?error.message:"Message updated.",!!error);await refreshMessages()}]);
+ actions.push(["⌫","Delete for me",async()=>{const {error}=await sb.from("connect_message_hidden").upsert({message_id:m.id,user_id:currentUser.id},{onConflict:"message_id,user_id"});say("chatStatus",error?error.message:"Message hidden for you.",!!error);await refreshMessages()}]);
+ if(own)actions.push(["🗑","Delete for everyone",async()=>{if(!confirm("Delete this message for everyone?"))return;const {error}=await sb.from("connect_messages").update({deleted_at:new Date().toISOString(),body:"Message deleted"}).eq("id",m.id).eq("sender_id",currentUser.id);say("chatStatus",error?error.message:"Message deleted for everyone.",!!error);await refreshMessages()}]);
+ else actions.push(["⚑","Report",async()=>{const reason=prompt("Why are you reporting this message?");if(!reason?.trim())return;const {error}=await sb.from("connect_reports").insert({reporter_id:currentUser.id,message_id:m.id,conversation_id:activeId,reported_user_id:m.sender_id,reason:reason.trim(),status:"open"});say("chatStatus",error?error.message:"Report submitted to admin.",!!error)}]);
+ actions.forEach(([ico,label,fn])=>{const btn=el("button",label.startsWith("Delete")?"danger":"",ico+"  "+label);btn.type="button";btn.onclick=async e=>{e.stopPropagation();closeMessageMenu();await fn()};menu.append(btn)});
+ document.body.append(menu);openedMenu=menu;
+ const w=250,h=Math.min(340,actions.length*39);menu.style.left=Math.max(8,Math.min(x,innerWidth-w-8))+"px";menu.style.top=Math.max(8,Math.min(y,innerHeight-h-8))+"px";
+}
+\nasync function loadReports(){
  const box=$("reportList");box.textContent="Loading reports…";
  const {data,error}=await sb.from("connect_reports").select("id,reason,status,created_at,reporter_id,reported_user_id,conversation_id,message_id").order("created_at",{ascending:false}).limit(30);
  if(error){box.textContent=error.message;return}
