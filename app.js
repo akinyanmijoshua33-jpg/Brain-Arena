@@ -29,8 +29,47 @@ async function finish(){let history=JSON.parse(localStorage.getItem("ba_results"
 $("startBtn").onclick=()=>{drawSubjects();show("subjects")};$("howBtn").onclick=()=>show("how");$("homeLink").onclick=e=>{e.preventDefault();show("home")};document.querySelectorAll("[data-home]").forEach(b=>b.onclick=()=>show("home"));document.querySelectorAll("[data-subjects]").forEach(b=>b.onclick=()=>{drawSubjects();show("subjects")});$("payNow").onclick=()=>show("payment");$("copyAccount").onclick=async()=>{try{await navigator.clipboard.writeText(ACCOUNT_NUMBER);$("copyAccount").textContent="Copied!"}catch(e){$("copyAccount").textContent=ACCOUNT_NUMBER}};
 $("paymentForm").addEventListener("submit",async e=>{e.preventDefault();let msg=$("paymentMessage"),btn=$("submitPayment");msg.className="";msg.textContent="";if(!sb){msg.className="error";msg.textContent="Supabase is not connected. App manager: add the Supabase publishable key in app.js and complete the setup in README.md before taking real payments.";return}let file=$("receipt").files[0];if(!file){msg.className="error";msg.textContent="Please attach the transfer receipt.";return}if(file.size>5*1024*1024){msg.className="error";msg.textContent="Receipt must be 5 MB or smaller.";return}let payload={student_name:$("studentName").value.trim(),student_email:$("studentEmail").value.trim().toLowerCase(),payment_reference:$("paymentRef").value.trim(),payment_date:new Date($("paymentTime").value).toISOString(),note:$("paymentNote").value.trim()};btn.disabled=true;btn.textContent="Submitting…";try{let path=`${Date.now()}-${crypto.randomUUID()}.${(file.name.split(".").pop()||"bin").replace(/[^a-z0-9]/gi,"")}`;let up=await sb.storage.from("payment-receipts").upload(path,file,{contentType:file.type||"application/octet-stream"});if(up.error)throw new Error("Receipt upload failed: "+up.error.message);let res=await sb.from("payment_submissions").insert({...payload,receipt_path:up.data.path,status:"pending"});if(res.error){await sb.storage.from("payment-receipts").remove([up.data.path]);throw new Error("Submission failed: "+res.error.message)}localStorage.setItem("ba_student_email",payload.student_email);msg.className="success";msg.textContent="Submission received for admin review. It is NOT approved yet. Wait for the administrator's decision. Admin email notification still needs server-side setup.";e.target.reset()}catch(err){msg.className="error";msg.textContent=err.message||"Submission failed. Please try again.";console.error(err)}finally{btn.disabled=false;btn.textContent="Submit for admin approval"}});
 $("nextQuestion").onclick=()=>{if(chosen===null)return;if(qi<29){qi++;drawQ()}else finish()};$("exitQuiz").onclick=()=>{drawSubjects();show("subjects")};$("againBtn").onclick=startQuiz;$("adminOpen").onclick=()=>show("admin");
-$("adminLogin").onsubmit=async e=>{e.preventDefault();let m=$("adminMessage");if(!sb){m.className="error";m.textContent="Supabase is not connected.";return}let {data,error}=await sb.auth.signInWithPassword({email:$("adminEmail").value.trim(),password:$("adminPassword").value});if(error){m.className="error";m.textContent="Sign-in failed: "+error.message;return}if(data.user.email.toLowerCase()!==ADMIN_EMAIL){await sb.auth.signOut();m.className="error";m.textContent="This is not the designated administrator account.";return}$("adminLoginBox").classList.add("hidden");$("adminDashboard").classList.remove("hidden");loadSubmissions()};
+$("adminLogin").onsubmit=async e=>{e.preventDefault();let m=$("adminMessage");if(!sb){m.className="error";m.textContent="Supabase is not connected.";return}let {data,error}=await sb.auth.signInWithPassword({email:$("adminEmail").value.trim(),password:$("adminPassword").value});if(error){m.className="error";m.textContent="Sign-in failed: "+error.message;return}if(data.user.email.toLowerCase()!==ADMIN_EMAIL){await sb.auth.signOut();m.className="error";m.textContent="This is not the designated administrator account.";return}$("adminLoginBox").classList.add("hidden");$("adminDashboard").classList.remove("hidden");loadSubmissions();loadWeeklyAirtimeAwards()};
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function loadSubmissions(){let box=$("submissionsList");box.innerHTML="<p>Loading submissions…</p>";let {data,error}=await sb.from("payment_submissions").select("*").order("created_at",{ascending:false}).limit(100);if(error){box.textContent="Could not load submissions: "+error.message;return}box.innerHTML="";if(!data.length){box.textContent="No payment submissions yet.";return}data.forEach(s=>{let el=document.createElement("article");el.className="submission";el.innerHTML=`<b>${esc(s.student_name)}</b> · ${esc(s.student_email)}<p>Reference: ${esc(s.payment_reference)}<br>Paid: ${esc(s.payment_date)}<br>Status: <b>${esc(s.status)}</b><br>Note: ${esc(s.note||"—")}</p><button class="secondary" data-receipt="${esc(s.receipt_path)}">View receipt</button>${s.status==="pending"?`<button class="approve" data-review="approved" data-id="${s.id}">Approve 30 days</button><button class="reject" data-review="rejected" data-id="${s.id}">Reject</button>`:""}<p class="feedback"></p>`;box.appendChild(el)});box.querySelectorAll("[data-receipt]").forEach(b=>b.onclick=async()=>{let {data,error}=await sb.storage.from("payment-receipts").createSignedUrl(b.dataset.receipt,300);if(error)alert(error.message);else open(data.signedUrl,"_blank")});box.querySelectorAll("[data-review]").forEach(b=>b.onclick=async()=>{b.disabled=true;let {error}=await sb.functions.invoke("admin_review",{body:{submission_id:b.dataset.id,decision:b.dataset.review==="approved"?"approve":"reject"}});if(error){b.parentElement.querySelector(".feedback").textContent="Review failed: "+error.message;b.disabled=false}else loadSubmissions()})}
-$("refreshAdmin").onclick=loadSubmissions;$("adminLogout").onclick=async()=>{await sb.auth.signOut();$("adminDashboard").classList.add("hidden");$("adminLoginBox").classList.remove("hidden")};$("year").textContent=new Date().getFullYear();
+$("refreshAdmin").onclick=()=>{loadSubmissions();loadWeeklyAirtimeAwards()};$("adminLogout").onclick=async()=>{await sb.auth.signOut();$("adminDashboard").classList.add("hidden");$("adminLoginBox").classList.remove("hidden")};
+function previousCompletedWeekStartUTC(){
+ const d=new Date(),mondayOffset=(d.getUTCDay()+6)%7;
+ d.setUTCDate(d.getUTCDate()-mondayOffset-7);
+ return d.toISOString().slice(0,10);
+}
+async function loadWeeklyAirtimeAwards(){
+ const box=$("weeklyAirtimeAwards");if(!box||!sb)return;
+ box.innerHTML="<p>Loading weekly awards…</p>";
+ const {data,error}=await sb.from("weekly_airtime_awards").select("id,week_start,winner_display_name,amount_ngn,status,selected_at,confirmed_at,delivery_reference,admin_notes").order("week_start",{ascending:false}).limit(20);
+ if(error){box.textContent="Could not load awards: "+error.message;return}
+ if(!data||!data.length){box.innerHTML="<p class='muted'>No weekly awards finalized yet.</p>";return}
+ box.innerHTML=data.map(a=>{
+  const status=a.status==="sent"?"Sent":"Pending";
+  const sentInfo=a.status==="sent"?`<p class="muted">Confirmed: ${esc(a.confirmed_at?new Date(a.confirmed_at).toLocaleString():"—")}<br>Delivery reference: ${esc(a.delivery_reference||"Not supplied")}<br>Admin note: ${esc(a.admin_notes||"—")}</p>`:`<label>Delivery reference (optional)<input data-airtime-ref="${esc(a.id)}" maxlength="160" placeholder="Transaction or delivery reference"></label><label>Admin note (optional)<textarea data-airtime-note="${esc(a.id)}" rows="2" maxlength="1000" placeholder="Short confirmation note"></textarea></label><button class="approve" data-airtime-confirm="${esc(a.id)}">Confirm airtime sent</button>`;
+  return `<article class="submission"><b>${esc(a.winner_display_name)}</b><p>Week starting: ${esc(a.week_start)}<br>Reward: ₦${esc(a.amount_ngn)}<br>Status: <span class="badge">${status}</span></p>${sentInfo}<p class="feedback"></p></article>`;
+ }).join("");
+ box.querySelectorAll("[data-airtime-confirm]").forEach(btn=>btn.onclick=async()=>{
+  const id=btn.dataset.airtimeConfirm,card=btn.closest(".submission"),feedback=card.querySelector(".feedback");
+  if(!confirm("Confirm that ₦500 airtime has actually been sent to this weekly winner?"))return;
+  btn.disabled=true;feedback.textContent="Saving confirmation…";
+  const reference=card.querySelector("[data-airtime-ref]").value.trim();
+  const notes=card.querySelector("[data-airtime-note]").value.trim();
+  const {error}=await sb.rpc("admin_confirm_weekly_airtime_award",{p_award_id:id,p_delivery_reference:reference||null,p_admin_notes:notes||null});
+  if(error){feedback.textContent="Confirmation failed: "+error.message;btn.disabled=false;return}
+  await loadWeeklyAirtimeAwards();
+ });
+}
+$("finalizeAirtimeWeek").onclick=async()=>{
+ const btn=$("finalizeAirtimeWeek"),msg=$("airtimeAdminMessage");
+ if(!sb){msg.className="error";msg.textContent="Supabase is not connected.";return}
+ const week=previousCompletedWeekStartUTC();
+ if(!confirm("Finalize the leaderboard winner for the completed week starting "+week+"? This creates the week's single ₦500 award."))return;
+ btn.disabled=true;msg.className="muted";msg.textContent="Finalizing last week's winner…";
+ const {data,error}=await sb.rpc("admin_finalize_weekly_airtime_award",{p_week_start:week});
+ if(error){msg.className="error";msg.textContent="Could not finalize: "+error.message}
+ else{msg.className="success";msg.textContent=data&&data.length?"Winner recorded: "+data[0].winner_display_name+" — ₦500 pending delivery confirmation.":"Week finalized."}
+ btn.disabled=false;await loadWeeklyAirtimeAwards();
+};
+$("year").textContent=new Date().getFullYear();
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
