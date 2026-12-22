@@ -82,3 +82,17 @@ The Past Questions page has been added to the GitHub source. It still needs end-
 ### Deployment status
 
 The source has been updated on GitHub. The live Netlify URLs could not be opened by the available checker, so deployment and browser behaviour still require a real-device check after Netlify finishes publishing the latest commit.
+
+ 
+### Past Questions resume and access hardening
+
+- An unfinished Past Questions set is now saved locally with its session identifier and selected filters, tied to the signed-in user's Supabase ID.
+- On return, the page calls the same session-bound start RPC, which returns the already-created set instead of consuming another free attempt.
+- Previously saved answers are reloaded from the authenticated review RPC so the student resumes at the first unanswered question.
+- Logging out clears the local resume pointer; finishing a set clears it after the saved review loads.
+- The Past Questions catalog RPC is now executable by authenticated users only. The set-start, answer-submit and answer-review RPCs are also blocked to anonymous users.
+- Service worker cache advanced to `brain-arena-v5` so clients fetch the latest JavaScript and Past Questions page.
+
+### Official question sourcing gate
+
+The current database contains 4,560 published **School Practice / Original practice** questions across 57 complete sets. It contains no source-verified WAEC, JAMB or NECO question sets. Official sets must not be published unless the exam board/source, year, URL and content permission are confirmed. The database enforces source metadata and a year for verified exam-board questions; each published set must contain exactly 80 distinct questions for the current Brain Arena delivery format.
