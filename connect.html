@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#173c32"><title>Connect | Brain Arena</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--green:#174c3b;--gold:#d6a93a;--ink:#24231f;--muted:#77746d;--paper:#fffdf8;--line:#e9e1d0}
+*{box-sizing:border-box}body{margin:0;background:#f7f4ec;color:var(--ink);font:15px/1.5 system-ui,Arial,sans-serif}
+header{background:var(--green);color:#fff;padding:14px max(4vw,16px);display:flex;justify-content:space-between;align-items:center;gap:10px}header a{color:white;text-decoration:none;font-weight:850}
+main{max-width:1180px;margin:auto;padding:22px 14px 50px}.muted{color:var(--muted)}h1{color:var(--green);margin:6px 0 4px;font-size:clamp(28px,5vw,40px)}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+button,input,textarea,select{font:inherit}button{border:0;border-radius:10px;padding:10px 13px;background:var(--green);color:white;font-weight:750;cursor:pointer;margin:3px}button.alt{background:#f3e7c6;color:#503b0d}button:disabled{opacity:.5}
+input,textarea,select{width:100%;padding:11px;border:1px solid #d9d2c3;border-radius:9px;background:white;margin:5px 0 10px}label{display:block;font-weight:700;font-size:13px;margin:9px 0}
+.layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:14px;align-items:start}.list{max-height:65vh;overflow:auto}.person,.thread{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px;border-bottom:1px solid var(--line)}.person:last-child,.thread:last-child{border:0}
+.person small,.thread small{display:block;color:var(--muted)}.thread button{flex:1;text-align:left;background:transparent;color:var(--ink);padding:8px}
+#messages{height:48vh;min-height:280px;overflow:auto;background:#f7f4ec;border-radius:12px;padding:10px}
+.bubble{max-width:82%;padding:10px 12px;border-radius:13px;margin:7px 0;background:white;border:1px solid var(--line);overflow-wrap:anywhere}
+.bubble.mine{margin-left:auto;background:#e7f2eb;border-color:#c8dfd0}.bubble small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+.send{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:end}.send textarea{min-height:45px;max-height:120px;margin:0}
+#status{min-height:24px;font-weight:700}.error{color:#a12a22}.success{color:#17613e}.hidden{display:none!important}
+.directory{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:5px}.directory label{display:flex;align-items:center;gap:8px;font-weight:500;margin:4px}.directory input{width:auto;margin:0}
+.pill{display:inline-block;border-radius:99px;padding:2px 8px;background:#f3e7c6;color:#503b0d;font-size:11px;font-weight:800}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.list{max-height:250px}#messages{height:45vh}.card{padding:13px}}
+</style>
+</head>
+<body>
+<header><a href="./index.html">🧠 Brain Arena</a><button id="signOut" class="alt hidden">Sign out</button></header>
+<main>
+<div class="muted">BRAIN ARENA COMMUNITY</div><h1>Connect</h1>
+<p class="muted">Chat one-to-one, create reading groups and keep up with your learning community. No subject rooms.</p>
+<section id="auth" class="card">
+<h2>Sign in to Connect</h2><p class="muted">Use your confirmed Brain Arena account.</p>
+<form id="login"><label>Email<input id="email" type="email" autocomplete="username" required></label><label>Password<input id="password" type="password" autocomplete="current-password" required></label><button id="loginBtn">Sign in</button></form>
+<p id="authStatus" role="status"></p><p><a href="./past-questions.html">Create or confirm your Brain Arena account</a></p>
+</section>
+<section id="app" class="hidden">
+<div class="card">
+<div class="grid">
+<label>Your Connect display name<input id="displayName" maxlength="40" placeholder="2–40 characters"></label>
+<div style="align-self:end"><button id="saveName">Save display name</button></div>
+</div>
+<p class="muted">Your display name is saved to your Brain Arena profile and used in Connect and the leaderboard. No rank badges are shown.</p>
+<p id="profileStatus" role="status"></p>
+</div>
+<div class="layout">
+<aside>
+<div class="card"><h2>Conversations</h2><div id="threads" class="list muted">Loading conversations…</div></div>
+<div class="card"><h2>Find people</h2><input id="searchPeople" placeholder="Search by name or username"><div id="people" class="list"></div></div>
+<div class="card"><h2>Create a reading group</h2>
+<form id="groupForm"><label>Group name<input id="groupName" maxlength="70" required placeholder="e.g. Weekend Reading Circle"></label>
+<label>Invite people</label><div id="inviteList" class="directory muted">Loading directory…</div>
+<button type="submit">Create group</button></form><p id="groupStatus" role="status"></p></div>
+</aside>
+<section>
+<div class="card">
+<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><div><h2 id="chatTitle" style="margin:0">Choose a conversation</h2><small id="chatMeta" class="muted">Your messages appear here.</small></div><button id="addMember" class="alt hidden">Add selected people</button></div>
+<div id="messages" aria-live="polite"><p class="muted">Open a direct message or group to begin.</p></div>
+<form id="sendForm" class="send hidden"><textarea id="messageText" maxlength="4000" placeholder="Write a message…" required></textarea><button id="sendBtn">Send</button></form>
+<p id="chatStatus" role="status"></p>
+</div>
+<div class="card"><h2>Leaderboard</h2><p class="muted">Names are taken from Brain Arena profiles. Points are shown without rank badges.</p><div id="leaderboard" class="list"></div></div>
+</section>
+</div>
+</section>
+</main>
+<script>
+const SUPABASE_URL="https://wgticiijleeurkhoztlf.supabase.co";
+const SUPABASE_KEY="sb_publishable_upur5uILYLF32ymOFf18Xg_mAQ1Byhc";
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+let currentUser=null,people=[],threads=[],activeId=null,activeType=null,activeMembers=[],realtime=null;
+function say(id,msg,error=false){$(id).textContent=msg;$(id).className=error?"error":""}
+function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n}
+function fmt(v){return new Date(v).toLocaleString()}
+async function enter(){
+ const {data:{session}}=await sb.auth.getSession();
+ if(!session){$("auth").classList.remove("hidden");$("app").classList.add("hidden");$("signOut").classList.add("hidden");return}
+ currentUser=session.user;
+ const {data:ok,error}=await sb.rpc("connect_is_verified_unrestricted_student");
+ if(error||!ok){await sb.auth.signOut();say("authStatus","Connect requires a confirmed email and an account without an active restriction.",true);return}
+ $("auth").classList.add("hidden");$("app").classList.remove("hidden");$("signOut").classList.remove("hidden");
+ await loadAll();
+}
+$("login").onsubmit=async e=>{e.preventDefault();$("loginBtn").disabled=true;const {error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)say("authStatus",error.message,true);else await enter();$("loginBtn").disabled=false};
+$("signOut").onclick=async()=>{if(realtime)await sb.removeChannel(realtime);await sb.auth.signOut();currentUser=null;activeId=null;await enter()};
+async function loadAll(){
+ const {data:profile}=await sb.from("connect_profiles").select("display_name,username").eq("user_id",currentUser.id).maybeSingle();
+ $("displayName").value=profile?.display_name||currentUser.user_metadata?.display_name||"";
+ const {data:directory,error}=await sb.rpc("connect_student_directory");
+ if(error){say("profileStatus",error.message,true);return}
+ people=directory||[];drawPeople();drawLeaderboard();
+ await loadThreads();
+}
+function drawPeople(){
+ const q=$("searchPeople").value.trim().toLowerCase();
+ const filtered=people.filter(p=>p.user_id!==currentUser.id&&((p.display_name||"").toLowerCase().includes(q)||(p.username||"").toLowerCase().includes(q)));
+ const box=$("people"),inv=$("inviteList");box.replaceChildren();inv.replaceChildren();
+ filtered.forEach(p=>{
+  const line=el("div","person");const info=el("div","",p.display_name||"Brain Arena member");info.appendChild(el("small","",p.username?"@"+p.username:""));
+  const b=el("button","alt","Message");b.onclick=()=>openDirect(p.user_id,p.display_name);line.append(info,b);box.append(line);
+  const lab=el("label");const cb=document.createElement("input");cb.type="checkbox";cb.value=p.user_id;lab.append(cb,document.createTextNode(" "+(p.display_name||"Member")));inv.append(lab);
+ });
+ if(!filtered.length){box.append(el("p","muted","No matching people."));inv.append(el("p","muted","No people available."))}
+}
+function drawLeaderboard(){
+ const box=$("leaderboard");box.replaceChildren();
+ people.slice().sort((a,b)=>(b.total_points||0)-(a.total_points||0)).forEach(p=>{
+  const line=el("div","person");line.append(el("span","",p.display_name||"Member"),el("b","",String(p.total_points||0)+" pts"));box.append(line);
+ });
+ if(!people.length)box.append(el("p","muted","No leaderboard profiles yet."));
+}
+$("searchPeople").oninput=drawPeople;
+$("saveName").onclick=async()=>{
+ const name=$("displayName").value.trim();$("saveName").disabled=true;
+ const {error}=await sb.rpc("connect_set_my_display_name",{p_display_name:name});
+ if(error)say("profileStatus",error.message,true);else{say("profileStatus","Display name saved to your Brain Arena profile.");await loadAll()}
+ $("saveName").disabled=false;
+};
+async function loadThreads(){
+ const {data:members,error}=await sb.from("connect_conversation_members").select("conversation_id,last_read_at,member_role").eq("user_id",currentUser.id).is("archived_at",null);
+ if(error){$("threads").textContent=error.message;return}
+ const ids=(members||[]).map(m=>m.conversation_id);threads=[];
+ if(ids.length){const {data:rows,error:ce}=await sb.from("connect_conversations").select("id,title,conversation_type,description,created_at").in("id",ids).order("created_at",{ascending:false});if(ce){$("threads").textContent=ce.message;return}threads=rows||[]}
+ const box=$("threads");box.replaceChildren();
+ for(const t of threads){
+  const line=el("div","thread");const b=el("button","",t.title||"Direct message");b.appendChild(el("small","",t.conversation_type==="group"?"Reading group":"Direct message"));b.onclick=()=>openChat(t.id);
+  line.append(b);box.append(line);
+ }
+ if(!threads.length)box.append(el("p","muted","No conversations yet. Message someone or create a reading group."));
+}
+async function openDirect(target,name){
+ say("chatStatus","Opening conversation…");
+ const {data:id,error}=await sb.rpc("connect_open_direct_conversation",{p_target_user_id:target});
+ if(error){say("chatStatus",error.message,true);return}
+ await loadThreads();await openChat(id);$("chatTitle").textContent=name||"Direct message";
+}
+async function openChat(id){
+ activeId=id;const t=threads.find(x=>x.id===id);activeType=t?.conversation_type||"group";
+ if(realtime){await sb.removeChannel(realtime);realtime=null}
+ const {data:members,error:me}=await sb.from("connect_conversation_members").select("user_id,last_read_at,member_role").eq("conversation_id",id);
+ if(me){say("chatStatus",me.message,true);return}
+ activeMembers=members||[];
+ const {data:conv}=await sb.from("connect_conversations").select("title,conversation_type,description").eq("id",id).single();
+ $("chatTitle").textContent=conv?.title||(activeType==="direct"?"Direct message":"Reading group");
+ $("chatMeta").textContent=activeMembers.length+" members · "+(activeType==="group"?"Group reading and chat":"Private conversation");
+ $("addMember").classList.toggle("hidden",activeType!=="group"||!activeMembers.some(m=>m.user_id===currentUser.id&&["owner","admin"].includes(m.member_role)));
+ $("sendForm").classList.remove("hidden");
+ const {data:msgs,error}=await sb.from("connect_messages").select("id,sender_id,body,created_at,edited_at,deleted_at").eq("conversation_id",id).order("created_at",{ascending:true}).limit(300);
+ if(error){say("chatStatus",error.message,true);return}
+ drawMessages(msgs||[]);
+ await sb.from("connect_conversation_members").update({last_read_at:new Date().toISOString()}).eq("conversation_id",id).eq("user_id",currentUser.id);
+ realtime=sb.channel("connect-chat-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"connect_messages",filter:"conversation_id=eq."+id},()=>refreshMessages()).subscribe();
+}
+async function refreshMessages(){if(!activeId)return;const {data}=await sb.from("connect_messages").select("id,sender_id,body,created_at,edited_at,deleted_at").eq("conversation_id",activeId).order("created_at",{ascending:true}).limit(300);drawMessages(data||[])}
+function drawMessages(rows){
+ const box=$("messages");box.replaceChildren();
+ rows.forEach(m=>{
+  const b=el("div","bubble"+(m.sender_id===currentUser.id?" mine":""));
+  b.append(el("div","",m.deleted_at?"Message deleted":m.body));
+  const read=m.sender_id===currentUser.id&&activeMembers.some(x=>x.user_id!==currentUser.id&&x.last_read_at&&new Date(x.last_read_at)>=new Date(m.created_at));
+  b.append(el("small","",fmt(m.created_at)+(m.edited_at?" · edited":"")+(read?" · Read":"")));
+  box.append(b);
+ });
+ if(!rows.length)box.append(el("p","muted","No messages yet. Start the conversation."));
+ box.scrollTop=box.scrollHeight;
+}
+$("sendForm").onsubmit=async e=>{
+ e.preventDefault();if(!activeId)return;const body=$("messageText").value.trim();if(!body)return;
+ $("sendBtn").disabled=true;
+ const {error}=await sb.from("connect_messages").insert({conversation_id:activeId,sender_id:currentUser.id,body,message_type:"text"});
+ if(error)say("chatStatus",error.message,true);else{$("messageText").value="";say("chatStatus","Message sent.");await refreshMessages()}
+ $("sendBtn").disabled=false;
+};
+$("groupForm").onsubmit=async e=>{
+ e.preventDefault();const title=$("groupName").value.trim();const selected=[...$("inviteList").querySelectorAll("input:checked")].map(x=>x.value);
+ if(title.length<2){say("groupStatus","Group name must have at least 2 characters.",true);return}
+ if(!selected.length){say("groupStatus","Choose at least one person to invite.",true);return}
+ const btn=e.submitter;btn.disabled=true;
+ const {data:conv,error}=await sb.from("connect_conversations").insert({title,description:"Brain Arena reading group",conversation_type:"group",created_by:currentUser.id}).select("id").single();
+ if(error){say("groupStatus",error.message,true);btn.disabled=false;return}
+ const {error:addError}=await sb.from("connect_conversation_members").insert(selected.map(user_id=>({conversation_id:conv.id,user_id,member_role:"member"})));
+ if(addError){say("groupStatus","Group created, but some invitations failed: "+addError.message,true)}else{say("groupStatus","Reading group created.");$("groupForm").reset()}
+ await loadThreads();await openChat(conv.id);btn.disabled=false;
+};
+$("addMember").onclick=async()=>{
+ if(!activeId||activeType!=="group")return;
+ const selected=[...$("inviteList").querySelectorAll("input:checked")].map(x=>x.value);
+ if(!selected.length){say("chatStatus","Select people in the directory first.");return}
+ $("addMember").disabled=true;
+ for(const id of selected){const {error}=await sb.rpc("connect_add_group_member",{p_conversation_id:activeId,p_target_user_id:id});if(error){say("chatStatus",error.message,true);break}}
+ await openChat(activeId);$("addMember").disabled=false;
+};
+enter();
+</script>
+</body></html>
