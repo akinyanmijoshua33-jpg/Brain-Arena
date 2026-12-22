@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#173c32">
+<title>Past Questions | Brain Arena</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--green:#174c3b;--gold:#d6a93a;--ink:#24231f;--muted:#77746d;--paper:#fffdf8;--line:#e9e1d0}
+*{box-sizing:border-box}body{margin:0;background:#f7f4ec;color:var(--ink);font:16px/1.5 system-ui,Arial,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px max(5vw,18px);background:var(--green);color:white}
+header a{color:white;text-decoration:none;font-weight:800}.wrap{max-width:900px;margin:auto;padding:26px 16px 60px}
+h1{font-size:clamp(28px,5vw,42px);margin:8px 0;color:var(--green)}h2{margin:8px 0 14px}
+p{margin:8px 0}.muted{color:var(--muted)}.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:20px;margin:16px 0;box-shadow:0 8px 28px #392d1208}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+label{display:block;font-size:13px;font-weight:750}input,select{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #d9d2c3;border-radius:10px;background:white;font:inherit;color:var(--ink)}
+button{border:0;border-radius:11px;padding:12px 16px;margin:5px 4px 5px 0;font:inherit;font-weight:750;cursor:pointer;background:var(--green);color:white}
+button.alt{background:#f3e7c6;color:#503b0d}button:disabled{opacity:.5;cursor:not-allowed}
+.hidden{display:none!important}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.tabs button{background:#eee8da;color:#554b37}.tabs button.active{background:var(--green);color:white}
+#status,#authMessage{min-height:24px;color:var(--green);font-weight:650}.error{color:#a12a22!important}
+.option{display:block;width:100%;text-align:left;background:white;color:var(--ink);border:1px solid var(--line);margin:9px 0}
+.option.correct{border:2px solid #27825a;background:#eaf6ee}.option.wrong{border:2px solid #b94a42;background:#fff0ed}
+.progress{height:8px;background:#e8e1d4;border-radius:10px;overflow:hidden;margin:14px 0}.progress span{display:block;height:100%;width:0;background:var(--gold)}
+.explain{padding:14px;background:#f2eee3;border-left:4px solid var(--gold);border-radius:10px;margin:14px 0}
+.review-item{padding:14px 0;border-bottom:1px solid var(--line)}.review-item:last-child{border:0}
+.pill{display:inline-block;border-radius:99px;background:#f3e7c6;padding:4px 10px;font-size:12px;font-weight:800;color:#503b0d}
+footer{text-align:center;color:var(--muted);padding:20px;font-size:12px}
+@media(max-width:600px){.card{padding:16px}header{padding:12px 16px}}
+</style>
+</head>
+<body>
+<header><a href="./index.html">🧠 Brain Arena</a><button id="logoutBtn" class="alt hidden">Sign out</button></header>
+<main class="wrap">
+<div class="muted">LEARN · PRACTISE · GROW</div>
+<h1>Past Questions</h1>
+<p class="muted">Choose an exam board, year, subject and difficulty. Each available set contains 80 distinct questions. Answers and explanations appear after you submit each response.</p>
+
+<section id="authCard" class="card">
+<h2 id="authTitle">Sign in to continue</h2>
+<div class="tabs"><button type="button" id="loginTab" class="active">Sign in</button><button type="button" id="signupTab">Create account</button></div>
+<form id="authForm">
+<label id="nameWrap" class="hidden">Full name<input id="fullName" maxlength="100" autocomplete="name"></label>
+<label>Email<input id="email" type="email" required autocomplete="email" maxlength="200"></label>
+<label>Password<input id="password" type="password" required minlength="8" autocomplete="current-password"></label>
+<button id="authSubmit" type="submit">Sign in</button>
+<p id="authMessage" role="status" aria-live="polite"></p>
+</form>
+<p class="muted">If email confirmation is enabled, confirm your email before signing in.</p>
+</section>
+
+<section id="appPanel" class="hidden">
+<div class="card">
+<div class="grid">
+<label>Exam board<select id="board"></select></label>
+<label>Exam year<select id="year"></select></label>
+<label>Subject<select id="subject"></select></label>
+<label>Difficulty<select id="difficulty"></select></label>
+</div>
+<button id="startBtn" disabled>Start 80-question set →</button>
+<p id="status" role="status" aria-live="polite"></p>
+</div>
+
+<section id="quizCard" class="card hidden">
+<div class="muted" id="setLabel"></div>
+<div class="progress"><span id="progressFill"></span></div>
+<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+<strong id="questionCount">Question 1 of 80</strong><span class="pill" id="scoreLabel">Score: 0</span>
+</div>
+<h2 id="questionText"></h2>
+<div id="options"></div>
+<div id="explanation" class="explain hidden"></div>
+<button id="nextBtn" disabled>Next question →</button>
+</section>
+
+<section id="reviewCard" class="card hidden">
+<h2>Answer review</h2>
+<p id="reviewSummary"></p>
+<div id="reviewList"></div>
+<button id="newSetBtn" class="alt">Choose another set</button>
+</section>
+</section>
+</main>
+<footer>Brain Arena · Your next level starts here.</footer>
+
+<script>
+const SUPABASE_URL="https://wgticiijleeurkhoztlf.supabase.co";
+const SUPABASE_KEY="sb_publishable_upur5uILYLF32ymOFf18Xg_mAQ1Byhc";
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+let mode="login",catalog=[],setRows=[],index=0,score=0,answered=false,questionIds=[];
+function say(el,msg,error=false){$(el).textContent=msg;$(el).classList.toggle("error",error)}
+function authMode(next){mode=next;$("loginTab").classList.toggle("active",mode==="login");$("signupTab").classList.toggle("active",mode==="signup");$("nameWrap").classList.toggle("hidden",mode!=="signup");$("fullName").required=mode==="signup";$("authTitle").textContent=mode==="signup"?"Create your Brain Arena account":"Sign in to continue";$("authSubmit").textContent=mode==="signup"?"Create account":"Sign in";$("password").autocomplete=mode==="signup"?"new-password":"current-password";say("authMessage","")}
+$("loginTab").onclick=()=>authMode("login");$("signupTab").onclick=()=>authMode("signup");
+$("authForm").onsubmit=async e=>{e.preventDefault();let email=$("email").value.trim().toLowerCase(),password=$("password").value;let btn=$("authSubmit");btn.disabled=true;try{if(mode==="signup"){let fullName=$("fullName").value.trim();if(!fullName)throw new Error("Enter your full name.");let {data,error}=await sb.auth.signUp({email,password,options:{data:{full_name:fullName},emailRedirectTo:location.href}});if(error)throw error;if(!data.session){say("authMessage","Account created. Check your email for the confirmation link, then return here to sign in.");authMode("login")}else{await enterApp()}}else{let {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;await enterApp()}}catch(err){say("authMessage",err.message||"Authentication failed.",true)}finally{btn.disabled=false}};
+async function enterApp(){let {data:{session}}=await sb.auth.getSession();if(!session){$("authCard").classList.remove("hidden");$("appPanel").classList.add("hidden");$("logoutBtn").classList.add("hidden");return}$("authCard").classList.add("hidden");$("appPanel").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");await loadCatalog()}
+$("logoutBtn").onclick=async()=>{await sb.auth.signOut();$("appPanel").classList.add("hidden");$("authCard").classList.remove("hidden");$("logoutBtn").classList.add("hidden");$("quizCard").classList.add("hidden");$("reviewCard").classList.add("hidden")};
+async function loadCatalog(){say("status","Loading available question sets…");let {data,error}=await sb.rpc("get_past_question_catalog");if(error){say("status","Could not load question sets: "+error.message,true);return}catalog=(data||[]).filter(x=>x.exam_board&&x.subject_name&&x.difficulty);if(!catalog.length){say("status","No question sets are currently available.");return}renderBoards();say("status","Choose your set. Only complete sets of 80 are offered.");}
+function options(el,items,placeholder){$(el).innerHTML="";let first=document.createElement("option");first.value="";first.textContent=placeholder;$(el).appendChild(first);items.forEach(v=>{let o=document.createElement("option");o.value=String(v);o.textContent=String(v);$(el).appendChild(o)})}
+function currentRows(){let board=$("board").value,year=$("year").value,subject=$("subject").value;return catalog.filter(x=>x.exam_board===board&&(x.exam_year==null?year==="":String(x.exam_year)===year)&&(!subject||x.subject_name===subject))}
+function renderBoards(){options("board",[...new Set(catalog.map(x=>x.exam_board))],"Choose exam board");options("year",[],"Choose year");options("subject",[],"Choose subject");options("difficulty",[],"Choose difficulty");$("startBtn").disabled=true}
+$("board").onchange=()=>{let board=$("board").value;let years=[...new Set(catalog.filter(x=>x.exam_board===board&&x.exam_year!=null).map(x=>x.exam_year))].sort((a,b)=>b-a);options("year",years,years.length?"Choose year":"Not applicable");if(!years.length)$("year").value="";renderSubjects()};
+$("year").onchange=renderSubjects;
+function renderSubjects(){let rows=currentRows();options("subject",[...new Set(rows.map(x=>x.subject_name))].sort(),"Choose subject");options("difficulty",[],"Choose difficulty");$("startBtn").disabled=true}
+$("subject").onchange=()=>{let rows=currentRows();options("difficulty",[...new Set(rows.map(x=>x.difficulty))].sort((a,b)=>["Foundation","Intermediate","Advanced"].indexOf(a)-["Foundation","Intermediate","Advanced"].indexOf(b)),"Choose difficulty");$("startBtn").disabled=true};
+$("difficulty").onchange=()=>{$("startBtn").disabled=!currentRows().some(x=>x.difficulty===$("difficulty").value&&x.exactly_80)};
+$("startBtn").onclick=async()=>{let btn=$("startBtn");btn.disabled=true;say("status","Loading your 80 questions…");let year=$("year").value;let {data,error}=await sb.rpc("get_past_question_delivery_set",{p_exam_board:$("board").value,p_exam_year:year?Number(year):null,p_subject_name:$("subject").value,p_difficulty:$("difficulty").value});if(error){say("status",error.message,true);btn.disabled=false;return}if(!data||data.length!==80){say("status","This set did not return exactly 80 questions. It has not been started.",true);btn.disabled=false;return}setRows=data;index=0;score=0;questionIds=data.map(q=>q.id);$("reviewCard").classList.add("hidden");$("quizCard").classList.remove("hidden");$("setLabel").textContent=$("board").value+" · "+($("year").value||"Practice")+" · "+$("subject").value+" · "+$("difficulty").value;drawQuestion();say("status","")};
+function drawQuestion(){answered=false;let q=setRows[index];$("questionCount").textContent="Question "+(index+1)+" of 80";$("scoreLabel").textContent="Score: "+score;$("progressFill").style.width=(index/80*100)+"%";$("questionText").textContent=q.question_text;$("options").innerHTML="";$("explanation").classList.add("hidden");$("nextBtn").disabled=true;$("nextBtn").textContent=index===79?"Finish and review →":"Next question →";[["A",q.option_a],["B",q.option_b],["C",q.option_c],["D",q.option_d]].forEach(([letter,value])=>{let b=document.createElement("button");b.type="button";b.className="option";b.textContent=letter+". "+value;b.onclick=()=>submitAnswer(letter,b);$("options").appendChild(b)})}
+async function submitAnswer(letter,button){if(answered)return;answered=true;[...$("options").children].forEach(b=>b.disabled=true);button.disabled=true;let {data,error}=await sb.rpc("submit_past_question_answer",{p_question_id:setRows[index].id,p_selected_option:letter});if(error){answered=false;[...$("options").children].forEach(b=>b.disabled=false);say("status","Answer could not be saved: "+error.message,true);return}let result=data&&data[0];if(!result){say("status","No answer result was returned.",true);return}if(result.is_correct)score++;[...$("options").children].forEach(b=>{if(b.textContent.startsWith(result.correct_option+"."))b.classList.add("correct")});if(!result.is_correct)button.classList.add("wrong");$("scoreLabel").textContent="Score: "+score;$("explanation").classList.remove("hidden");$("explanation").textContent=(result.is_correct?"Correct! ":"Not quite. Correct answer: "+result.correct_option+". ")+result.explanation;$("progressFill").style.width=((index+1)/80*100)+"%";$("nextBtn").disabled=false}
+$("nextBtn").onclick=async()=>{if(!answered)return;if(index<79){index++;drawQuestion()}else await finishSet()};
+async function finishSet(){ $("quizCard").classList.add("hidden");$("reviewCard").classList.remove("hidden");say("reviewSummary","Loading your saved answer review…");let {data,error}=await sb.rpc("get_my_past_question_review",{p_question_ids:questionIds});if(error){say("reviewSummary","Could not load saved review: "+error.message,true);return}let byId=new Map((data||[]).map(x=>[x.question_id,x]));let list=$("reviewList");list.innerHTML="";let correct=0,reviewed=0;setRows.forEach((q,i)=>{let a=byId.get(q.id);if(!a)return;reviewed++;if(a.is_correct)correct++;let item=document.createElement("article");item.className="review-item";let heading=document.createElement("strong");heading.textContent=(i+1)+". "+q.question_text;let answer=document.createElement("p");answer.textContent="Your answer: "+a.selected_option+" · Correct answer: "+a.correct_option+" · "+(a.is_correct?"Correct":"Incorrect");let why=document.createElement("p");why.className="muted";why.textContent=a.explanation;item.append(heading,answer,why);list.appendChild(item)});say("reviewSummary","Score: "+score+"/80 · Saved answers reviewed: "+reviewed+"/80. "+(reviewed<80?"Some answers may not have saved; please check your connection.":"All answers and explanations are available below."))}
+$("newSetBtn").onclick=()=>{$("reviewCard").classList.add("hidden");$("quizCard").classList.add("hidden");say("status","Choose another set or repeat this one.")};
+sb.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"){$("authCard").classList.remove("hidden");$("appPanel").classList.add("hidden");$("logoutBtn").classList.add("hidden")}});
+enterApp();
+</script>
+</body>
+</html>
