@@ -46,8 +46,21 @@ footer{text-align:center;color:var(--muted);padding:20px;font-size:12px}
 <button id="authSubmit" type="submit">Sign in</button>
 <p id="authMessage" role="status" aria-live="polite"></p>
 <button id="resendConfirmationBtn" class="hidden" type="button">Resend confirmation email</button>
+<button id="forgotPasswordBtn" class="alt" type="button">Forgot password?</button>
+<p id="forgotPasswordMessage" role="status" aria-live="polite"></p>
 </form>
 <p class="muted">If email confirmation is enabled, confirm your email before signing in.</p>
+</section>
+
+<section id="recoveryCard" class="card hidden">
+ <h2>Choose a new password</h2>
+ <p class="muted">Use at least 8 characters and enter it twice.</p>
+ <form id="recoveryForm">
+  <label>New password<input id="newPassword" type="password" minlength="8" required autocomplete="new-password"></label>
+  <label>Confirm new password<input id="confirmNewPassword" type="password" minlength="8" required autocomplete="new-password"></label>
+  <button id="saveNewPasswordBtn" type="submit">Save new password</button>
+  <p id="recoveryMessage" role="status" aria-live="polite"></p>
+ </form>
 </section>
 
 <section id="appPanel" class="hidden">
@@ -88,6 +101,7 @@ footer{text-align:center;color:var(--muted);padding:20px;font-size:12px}
 const SUPABASE_URL="https://wgticiijleeurkhoztlf.supabase.co";
 const SUPABASE_KEY="sb_publishable_upur5uILYLF32ymOFf18Xg_mAQ1Byhc";
 const EMAIL_REDIRECT_URL="https://unrivaled-marshmallow-303273.netlify.app/past-questions.html";
+const PASSWORD_RESET_REDIRECT_URL=EMAIL_REDIRECT_URL+"?mode=recovery";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 let mode="login",catalog=[],setRows=[],index=0,score=0,answered=false,questionIds=[],sessionId=null,authEntryPromise=null;
@@ -115,10 +129,40 @@ async function submitAnswer(letter,button){if(answered)return;answered=true;[...
 $("nextBtn").onclick=async()=>{if(!answered)return;if(index<79){index++;drawQuestion()}else await finishSet()};
 async function finishSet(){ $("quizCard").classList.add("hidden");$("reviewCard").classList.remove("hidden");say("reviewSummary","Loading your saved answer review…");let {data,error}=await sb.rpc("get_my_past_question_review",{p_session_id:sessionId});if(error){say("reviewSummary","Could not load saved review: "+error.message,true);return}localStorage.removeItem("ba_past_question_resume_v1");let byId=new Map((data||[]).map(x=>[x.question_id,x]));let list=$("reviewList");list.innerHTML="";let correct=0,reviewed=0;setRows.forEach((q,i)=>{let a=byId.get(q.id);if(!a)return;reviewed++;if(a.is_correct)correct++;let item=document.createElement("article");item.className="review-item";let heading=document.createElement("strong");heading.textContent=(i+1)+". "+q.question_text;let answer=document.createElement("p");answer.textContent="Your answer: "+a.selected_option+" · Correct answer: "+a.correct_option+" · "+(a.is_correct?"Correct":"Incorrect");let why=document.createElement("p");why.className="muted";why.textContent=a.explanation;item.append(heading,answer,why);list.appendChild(item)});say("reviewSummary","Score: "+score+"/80 · Saved answers reviewed: "+reviewed+"/80. "+(reviewed<80?"Some answers may not have saved; please check your connection.":"All answers and explanations are available below."))}
 $("newSetBtn").onclick=()=>{$("reviewCard").classList.add("hidden");$("quizCard").classList.add("hidden");say("status","Choose another set or repeat this one.")};
+$("forgotPasswordBtn").onclick=async()=>{
+ const email=$("email").value.trim().toLowerCase(),btn=$("forgotPasswordBtn");
+ if(!email){say("forgotPasswordMessage","Enter your account email above first.",true);$("email").focus();return;}
+ btn.disabled=true;say("forgotPasswordMessage","Requesting a secure password-reset email…");
+ try{
+  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:PASSWORD_RESET_REDIRECT_URL});
+  if(error)throw error;
+  say("forgotPasswordMessage","If an account exists for that address, a Brain Arena password-reset email has been requested. Check your inbox and spam folder.");
+ }catch(err){say("forgotPasswordMessage",err.message||"Could not request a password reset. Please try again later.",true);}
+ finally{btn.disabled=false;}
+};
+$("recoveryForm").onsubmit=async e=>{
+ e.preventDefault();
+ const password=$("newPassword").value,confirm=$("confirmNewPassword").value,btn=$("saveNewPasswordBtn");
+ if(password.length<8){say("recoveryMessage","Use at least 8 characters.",true);return;}
+ if(password!==confirm){say("recoveryMessage","The passwords do not match.",true);return;}
+ btn.disabled=true;say("recoveryMessage","Updating your password…");
+ try{
+  const {error}=await sb.auth.updateUser({password});
+  if(error)throw error;
+  $("newPassword").value="";$("confirmNewPassword").value="";
+  await sb.auth.signOut();
+  $("recoveryCard").classList.add("hidden");$("authCard").classList.remove("hidden");
+  say("authMessage","Password updated successfully. Sign in with your new password.");
+ }catch(err){say("recoveryMessage",err.message||"Your password could not be updated. Request a fresh reset link and try again.",true);}
+ finally{btn.disabled=false;}
+};
 sb.auth.onAuthStateChange((event,session)=>{
- if(event==="SIGNED_OUT"){$("authCard").classList.remove("hidden");$("appPanel").classList.add("hidden");$("logoutBtn").classList.add("hidden");return}
+ if(event==="SIGNED_OUT"){$("authCard").classList.remove("hidden");$("appPanel").classList.add("hidden");$("logoutBtn").classList.add("hidden");}
  if(event==="SIGNED_IN"&&session?.user?.email_confirmed_at)void enterAppOnce();
- if(event==="PASSWORD_RECOVERY")say("authMessage","Password recovery link verified. You can now reset your password from the account recovery screen.");
+ if(event==="PASSWORD_RECOVERY"){
+  $("authCard").classList.add("hidden");$("appPanel").classList.add("hidden");$("logoutBtn").classList.add("hidden");$("recoveryCard").classList.remove("hidden");
+  say("recoveryMessage","Secure reset link verified. Choose your new password.");
+ }
 });
 void enterAppOnce();
 </script>
