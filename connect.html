@@ -161,7 +161,10 @@ async function openChat(id){
  await sb.from("connect_conversation_members").update({last_read_at:new Date().toISOString()}).eq("conversation_id",id).eq("user_id",currentUser.id);
  const {data:latestMembers}=await sb.from("connect_conversation_members").select("user_id,last_read_at,member_role").eq("conversation_id",id);
  activeMembers=latestMembers||[];
- realtime=sb.channel("connect-chat-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"connect_messages",filter:"conversation_id=eq."+id},()=>refreshMessages()).subscribe();
+ realtime=sb.channel("connect-chat-"+id)
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"connect_messages",filter:"conversation_id=eq."+id},()=>refreshMessages())
+  .on("postgres_changes",{event:"UPDATE",schema:"public",table:"connect_conversation_members",filter:"conversation_id=eq."+id},()=>refreshMessages())
+  .subscribe();
 }
 async function refreshMessages(){if(!activeId)return;const {data:members}=await sb.from("connect_conversation_members").select("user_id,last_read_at,member_role").eq("conversation_id",activeId);activeMembers=members||[];const {data}=await sb.from("connect_messages").select("id,sender_id,body,created_at,edited_at,deleted_at").eq("conversation_id",activeId).order("created_at",{ascending:true}).limit(300);drawMessages(data||[])}
 function drawMessages(rows){
