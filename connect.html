@@ -19,13 +19,15 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #31465b;bord
 .message-menu{position:fixed;z-index:80;display:grid;grid-template-columns:repeat(2,minmax(100px,1fr));gap:3px;min-width:218px;max-width:250px;padding:6px;background:#172638;border:1px solid #3b5065;border-radius:13px;box-shadow:0 12px 35px #0009}.message-menu button{display:flex;align-items:center;gap:7px;text-align:left;background:transparent;color:#edf5f6;padding:7px 8px;border-radius:8px;font-size:12px;font-weight:600;min-height:32px}.message-menu button:active,.message-menu button:hover{background:#294258}.message-menu button.danger{color:#ffaaa5}.replying{font-size:11px;color:#8fe2d2;padding:5px 14px;background:#101d2d;border-top:1px solid #26384b}.replying button{float:right;padding:1px 6px;font-size:11px;background:#26394c}
 .send{display:flex;align-items:center;gap:7px;padding:9px 10px calc(9px + env(safe-area-inset-bottom));background:#101d2d;border-top:1px solid var(--line);position:sticky;bottom:0;z-index:5}.send textarea{flex:1;min-width:0;min-height:42px;max-height:100px;resize:none;margin:0;border-radius:22px;padding:11px 14px;background:#1a2a3d;border:1px solid #263c52}.send button{width:43px;height:43px;flex:0 0 43px;border-radius:50%;padding:0;font-size:17px}.send .mic{background:#1fc99b;color:#06251f}.send .recording{background:#d94c57;color:white;animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.65}}
 #chatStatus{margin:0;padding:0 12px 5px;background:#101d2d;font-size:11px}.directory{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:5px}.directory label{display:flex;align-items:center;gap:8px;font-weight:500;margin:4px}.directory input{width:auto;margin:0}.hidden{display:none!important}.error{color:#ff9a91}.success{color:#6ee0b8}
-.admin-report{padding:9px 11px;border:1px solid #26384c;border-radius:13px;background:#0c1826;margin-top:10px}.admin-report h2{font-size:13px;margin:0}.report-row{padding:8px 0;border-top:1px solid #23364a;font-size:12px}.report-row small{display:block;color:var(--muted)}
+.header-menu{position:fixed;z-index:110;right:12px;top:68px;min-width:205px;padding:6px;background:#172638;border:1px solid #34495c;border-radius:13px;box-shadow:0 12px 32px #0009}.header-menu button{display:block;width:100%;text-align:left;background:transparent;color:#edf4f6;padding:10px 11px;border-radius:8px;font-size:13px}.header-menu button:hover{background:#263b50}.header-menu small{display:block;color:#93a5b2;font-size:10px;margin:2px 0 0 24px}.admin-report{position:fixed;z-index:105;top:126px;right:12px;width:min(350px,calc(100vw - 24px));max-height:62vh;overflow:auto;padding:12px;border:1px solid #34495c;border-radius:15px;background:#101d2d;box-shadow:0 16px 42px #000b}.report-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.report-head h2{font-size:14px;margin:0}.report-head small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.report-head button{width:30px;height:30px;padding:0;border-radius:50%;font-size:18px}.admin-report #refreshReports{margin-top:10px;font-size:11px;padding:7px 10px}.admin-report h2{font-size:13px;margin:0}.report-row{padding:8px 0;border-top:1px solid #23364a;font-size:12px}.report-row small{display:block;color:var(--muted)}
 @media(max-width:760px){main{padding:8px 8px calc(86px + env(safe-area-inset-bottom))}.layout{grid-template-columns:1fr;gap:8px}.list{max-height:190px}.chat-card{height:calc(100dvh - 92px);min-height:440px;border-radius:15px}.card{padding:11px}.chat-head{padding:10px 12px}.bubble{max-width:88%}.send{padding-bottom:calc(8px + env(safe-area-inset-bottom))}}
 </style>
 </head>
 <body>
 <header><div class="brand"><div class="avatar">BA</div><div class="brand-copy"><strong>Connect</strong><small id="helloLine">Hello, Joshua</small></div></div><div class="head-actions"><button id="headSearch" type="button" title="Search people">⌕</button><button id="headMenu" type="button" title="More options">⋮</button><button id="signOut" class="alt hidden" title="Sign out">↪</button></div></header>
 <nav class="top-tabs" aria-label="Connect sections"><button type="button" class="active" data-tab="chats">Chats</button><button type="button" data-tab="status">Status</button><button type="button" data-tab="communities">Communities</button></nav>
+<div id="headerMenu" class="header-menu hidden"><button id="openReports" class="hidden" type="button">▤ &nbsp; Community reports <small>Admin only</small></button><button id="menuSignOut" type="button">↪ &nbsp; Sign out</button></div>
+<div id="adminReports" class="admin-report hidden"><div class="report-head"><div><h2>Community reports</h2><small>Private moderation area · Admin only</small></div><button id="closeReports" class="alt" type="button" aria-label="Close reports">×</button></div><div id="reportList" class="muted" style="font-size:11px;margin-top:7px">Loading…</div><button id="refreshReports" class="alt" type="button">Refresh reports</button></div>
 <main>
 <section id="auth" class="card">
 <h2>Sign in to Connect</h2><p class="muted">Use your confirmed Brain Arena account.</p>
@@ -58,7 +60,6 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #31465b;bord
 <p id="chatStatus" role="status"></p>
 </div>
 <div class="card"><h2>Leaderboard</h2><p class="muted">Points are shown without rank badges.</p><div id="leaderboard" class="list"></div></div>
-<div id="adminReports" class="admin-report hidden"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>Community reports · Admin only</h2><button id="refreshReports" class="alt" type="button">Refresh</button></div><div id="reportList" class="muted" style="font-size:11px;margin-top:5px">Loading…</div></div>
 </section>
 </div></div>
 <div id="statusPanel" class="tab-panel"><div class="card tab-empty"><div><strong>Status</strong>Share updates with your Connect contacts. Status updates will appear here.</div></div></div>
@@ -83,7 +84,7 @@ async function enter(){
  $("auth").classList.add("hidden");$("app").classList.remove("hidden");$("signOut").classList.remove("hidden");
  await loadAll();
  const {data:isAdmin}=await sb.rpc("connect_is_admin");
- if(isAdmin===true){$("adminReports").classList.remove("hidden");await loadReports()}
+ if(isAdmin===true){$("openReports").classList.remove("hidden")}
 }
 $("login").onsubmit=async e=>{e.preventDefault();$("loginBtn").disabled=true;const {error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)say("authStatus",error.message,true);else await enter();$("loginBtn").disabled=false};
 $("signOut").onclick=async()=>{if(realtime)await sb.removeChannel(realtime);await sb.auth.signOut();currentUser=null;activeId=null;await enter()};
@@ -98,8 +99,11 @@ async function loadAll(){
 function setTab(name){document.querySelectorAll(".top-tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));["chats","status","communities"].forEach(t=>$(t+"Panel").classList.toggle("active",t===name));if(name==="communities")drawCommunities()}
 document.querySelectorAll(".top-tabs button").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
 $("headSearch").onclick=()=>{$("searchPeople").focus();setTab("chats")};
-$("headMenu").onclick=()=>{if(currentUser)signOutMenu()};
-function signOutMenu(){const ok=confirm("Sign out of Brain Arena Connect?");if(ok)$("signOut").click()}
+$("headMenu").onclick=()=>{if(currentUser)$("headerMenu").classList.toggle("hidden")};
+$("menuSignOut").onclick=()=>{$("headerMenu").classList.add("hidden");$("signOut").click()};
+$("openReports").onclick=()=>{$("headerMenu").classList.add("hidden");$("adminReports").classList.toggle("hidden");if(!$("adminReports").classList.contains("hidden"))loadReports()};
+$("closeReports").onclick=()=>$("adminReports").classList.add("hidden");
+document.addEventListener("click",e=>{if(!e.target.closest("#headerMenu")&&!e.target.closest("#headMenu"))$("headerMenu").classList.add("hidden")});
 function drawCommunities(){const box=$("communityThreads");box.replaceChildren();const groups=threads.filter(t=>t.conversation_type==="group");groups.forEach(t=>{const line=el("div","thread");const b=el("button","",t.displayTitle||"Community");b.onclick=()=>{setTab("chats");openChat(t.id)};line.append(b);box.append(line)});if(!groups.length)box.append(el("p","muted","No communities yet. Create a reading group to get started."))}
 function drawPeople(){
  const q=$("searchPeople").value.trim().toLowerCase();
