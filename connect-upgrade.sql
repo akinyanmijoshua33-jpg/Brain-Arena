@@ -95,7 +95,7 @@ as $function$
 declare v_uid uuid:=auth.uid(); v_round timestamptz;
 begin
  if v_uid is null or not public.connect_is_verified_unrestricted_student() then raise exception 'Verified, unrestricted student access required.'; end if;
- v_round:=date_bin(interval '14 days',now(),timestamptz '2026-11-11 00:00:00+00');
+ v_round:=date_trunc('week',now());
  return query
  with student_records as (
   select u.id as student_id,
