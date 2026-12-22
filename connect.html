@@ -121,10 +121,19 @@ async function loadThreads(){
  const {data:members,error}=await sb.from("connect_conversation_members").select("conversation_id,last_read_at,member_role").eq("user_id",currentUser.id).is("archived_at",null);
  if(error){$("threads").textContent=error.message;return}
  const ids=(members||[]).map(m=>m.conversation_id);threads=[];
- if(ids.length){const {data:rows,error:ce}=await sb.from("connect_conversations").select("id,title,conversation_type,description,created_at").in("id",ids).order("created_at",{ascending:false});if(ce){$("threads").textContent=ce.message;return}threads=rows||[]}
+ if(ids.length){
+  const {data:rows,error:ce}=await sb.from("connect_conversations").select("id,title,conversation_type,description,created_at").in("id",ids).order("created_at",{ascending:false});
+  if(ce){$("threads").textContent=ce.message;return}
+  const {data:allMembers}=await sb.from("connect_conversation_members").select("conversation_id,user_id").in("conversation_id",ids);
+  threads=(rows||[]).map(t=>{
+   const other=(allMembers||[]).filter(m=>m.conversation_id===t.id&&m.user_id!==currentUser.id);
+   const names=other.map(m=>people.find(p=>p.user_id===m.user_id)?.display_name).filter(Boolean);
+   return {...t,displayTitle:t.conversation_type==="direct"?(names[0]||"Direct message"):(t.title||"Reading group")};
+  });
+ }
  const box=$("threads");box.replaceChildren();
  for(const t of threads){
-  const line=el("div","thread");const b=el("button","",t.title||"Direct message");b.appendChild(el("small","",t.conversation_type==="group"?"Reading group":"Direct message"));b.onclick=()=>openChat(t.id);
+  const line=el("div","thread");const b=el("button","",t.displayTitle||t.title||"Direct message");b.appendChild(el("small","",t.conversation_type==="group"?"Reading group":"Direct message"));b.onclick=()=>openChat(t.id);
   line.append(b);box.append(line);
  }
  if(!threads.length)box.append(el("p","muted","No conversations yet. Message someone or create a reading group."));
@@ -150,9 +159,11 @@ async function openChat(id){
  if(error){say("chatStatus",error.message,true);return}
  drawMessages(msgs||[]);
  await sb.from("connect_conversation_members").update({last_read_at:new Date().toISOString()}).eq("conversation_id",id).eq("user_id",currentUser.id);
+ const {data:latestMembers}=await sb.from("connect_conversation_members").select("user_id,last_read_at,member_role").eq("conversation_id",id);
+ activeMembers=latestMembers||[];
  realtime=sb.channel("connect-chat-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"connect_messages",filter:"conversation_id=eq."+id},()=>refreshMessages()).subscribe();
 }
-async function refreshMessages(){if(!activeId)return;const {data}=await sb.from("connect_messages").select("id,sender_id,body,created_at,edited_at,deleted_at").eq("conversation_id",activeId).order("created_at",{ascending:true}).limit(300);drawMessages(data||[])}
+async function refreshMessages(){if(!activeId)return;const {data:members}=await sb.from("connect_conversation_members").select("user_id,last_read_at,member_role").eq("conversation_id",activeId);activeMembers=members||[];const {data}=await sb.from("connect_messages").select("id,sender_id,body,created_at,edited_at,deleted_at").eq("conversation_id",activeId).order("created_at",{ascending:true}).limit(300);drawMessages(data||[])}
 function drawMessages(rows){
  const box=$("messages");box.replaceChildren();
  rows.forEach(m=>{
