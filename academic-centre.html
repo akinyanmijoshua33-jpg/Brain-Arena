@@ -155,8 +155,60 @@ async function loadTopics(subject){
   number.className="academic-topic-number";number.textContent=String(topic.topic_number).padStart(2,"0");title.textContent=topic.topic_title||"Untitled topic";
   summary.append(number,title);details.appendChild(summary);
   if(topic.learning_outcomes){const outcomes=document.createElement("p");outcomes.className="academic-outcomes";outcomes.textContent="Learning outcomes: "+topic.learning_outcomes;details.appendChild(outcomes);}
-  const content=document.createElement("div");content.className="academic-topic-content";content.textContent=topic.topic_content||"Study notes for this topic are being prepared.";details.appendChild(content);box.appendChild(details);
+  const content=document.createElement("div");content.className="academic-topic-content";content.textContent=topic.topic_content||"Study notes for this topic are being prepared.";details.appendChild(content);
+  const practice=document.createElement("div");practice.className="topic-practice";
+  const practiceTop=document.createElement("div");practiceTop.className="topic-practice-top";
+  const practiceTitle=document.createElement("strong");practiceTitle.textContent="Check your understanding";
+  const difficulty=document.createElement("select");difficulty.className="topic-difficulty";difficulty.setAttribute("aria-label","Practice difficulty");
+  ["All difficulties","Foundation","Intermediate","Advanced"].forEach((level,i)=>{const op=document.createElement("option");op.value=i===0?"":level;op.textContent=level;difficulty.appendChild(op);});
+  const practiceBtn=document.createElement("button");practiceBtn.type="button";practiceBtn.className="academic-primary topic-practice-btn";practiceBtn.textContent="Practise this topic →";
+  const quizArea=document.createElement("div");quizArea.className="topic-quiz hidden";
+  practiceTop.append(practiceTitle,difficulty);practice.append(practiceTop,practiceBtn,quizArea);details.appendChild(practice);
+  practiceBtn.onclick=()=>loadTopicPractice(topic.id,quizArea,difficulty.value,practiceBtn);
+  box.appendChild(details);
  });
+}
+async function loadTopicPractice(topicId,area,difficulty,button){
+ button.disabled=true;button.textContent="Loading questions…";area.classList.remove("hidden");area.textContent="Loading topic questions…";
+ let query=sb.from("academic_topic_questions").select("id,question_text,option_a,option_b,option_c,option_d,correct_option,explanation,difficulty").eq("topic_id",topicId).eq("is_published",true).order("created_at").limit(10);
+ if(difficulty)query=query.eq("difficulty",difficulty);
+ const result=await query;
+ button.disabled=false;button.textContent="Practise this topic →";area.innerHTML="";
+ if(result.error){area.textContent="Questions could not be loaded: "+result.error.message;return;}
+ const questions=result.data||[];
+ if(!questions.length){area.textContent="No published questions are available at this difficulty yet.";return;}
+ let position=0,correct=0,answered=false;
+ const meta=document.createElement("div");meta.className="topic-quiz-meta";
+ const count=document.createElement("span"),score=document.createElement("span");
+ meta.append(count,score);
+ const prompt=document.createElement("h4");prompt.className="topic-question";
+ const options=document.createElement("div");options.className="topic-options";
+ const explanation=document.createElement("div");explanation.className="topic-explanation hidden";
+ const next=document.createElement("button");next.type="button";next.className="academic-primary topic-next";next.textContent="Next question →";next.disabled=true;
+ const progress=document.createElement("div");progress.className="topic-progress";const fill=document.createElement("span");progress.appendChild(fill);
+ area.append(meta,progress,prompt,options,explanation,next);
+ function draw(){
+  answered=false;const q=questions[position];count.textContent="QUESTION "+(position+1)+" / "+questions.length;score.textContent="Score "+correct;
+  fill.style.width=(position/questions.length*100)+"%";prompt.textContent=q.question_text;options.innerHTML="";explanation.classList.add("hidden");next.disabled=true;next.textContent=position===questions.length-1?"Finish practice":"Next question →";
+  [["A",q.option_a],["B",q.option_b],["C",q.option_c],["D",q.option_d]].forEach(([letter,value])=>{
+   const choice=document.createElement("button");choice.type="button";choice.className="topic-option";choice.textContent=letter+". "+value;
+   choice.onclick=()=>{
+    if(answered)return;answered=true;[...options.children].forEach(x=>x.disabled=true);
+    const right=letter===q.correct_option;if(right)correct++;
+    [...options.children].forEach(x=>{if(x.textContent.startsWith(q.correct_option+"."))x.classList.add("correct");});
+    if(!right)choice.classList.add("wrong");
+    score.textContent="Score "+correct;fill.style.width=((position+1)/questions.length*100)+"%";
+    explanation.classList.remove("hidden");explanation.textContent=(right?"Correct. ":"Not quite. Correct answer: "+q.correct_option+". ")+(q.explanation||"Review the topic notes and try again.");
+    next.disabled=false;
+   };options.appendChild(choice);
+  });
+ }
+ next.onclick=()=>{
+  if(!answered)return;
+  if(position<questions.length-1){position++;draw();}
+  else{count.textContent="PRACTICE COMPLETE";score.textContent="Final score "+correct+" / "+questions.length;prompt.textContent="Good work. Review the explanations above, then practise again to strengthen your understanding.";options.innerHTML="";explanation.classList.add("hidden");next.disabled=true;next.textContent="Completed";fill.style.width="100%";}
+ };
+ draw();
 }
 sb.auth.onAuthStateChange((event,session)=>{
  if(event==="SIGNED_OUT"){$("authCard").classList.remove("hidden");$("academicApp").classList.add("hidden");$("logoutBtn").classList.add("hidden");}
