@@ -30,6 +30,7 @@
    <label>Password<input id="password" type="password" required minlength="8" autocomplete="current-password"></label>
    <button id="authSubmit" class="academic-primary" type="submit">Sign in</button>
    <p id="authMessage" class="academic-message" role="status" aria-live="polite"></p>
+   <button id="resendConfirmationBtn" class="academic-primary hidden" type="button">Resend confirmation email</button>
   </form>
   <p class="academic-muted">A confirmed email address is required before a free trial can begin.</p>
  </section>
@@ -63,6 +64,7 @@
 <script>
 const SUPABASE_URL="https://wgticiijleeurkhoztlf.supabase.co";
 const SUPABASE_KEY="sb_publishable_upur5uILYLF32ymOFf18Xg_mAQ1Byhc";
+const EMAIL_REDIRECT_URL="https://unrivaled-marshmallow-303273.netlify.app/academic-centre.html";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 let mode="login",entering=null,currentAccess=null;
@@ -72,7 +74,7 @@ function authMode(next){
  $("nameWrap").classList.toggle("hidden",mode!=="signup");$("fullName").required=mode==="signup";
  $("authTitle").textContent=mode==="signup"?"Create your Brain Arena account":"Sign in to continue";
  $("authSubmit").textContent=mode==="signup"?"Create account":"Sign in";
- $("password").autocomplete=mode==="signup"?"new-password":"current-password";say("authMessage","");
+ $("password").autocomplete=mode==="signup"?"new-password":"current-password";$("resendConfirmationBtn").classList.add("hidden");say("authMessage","");
 }
 $("loginTab").onclick=()=>authMode("login");$("signupTab").onclick=()=>authMode("signup");
 $("authForm").onsubmit=async e=>{
@@ -81,15 +83,16 @@ $("authForm").onsubmit=async e=>{
  try{
   if(mode==="signup"){
    const fullName=$("fullName").value.trim();if(!fullName)throw new Error("Enter your full name.");
-   const result=await sb.auth.signUp({email,password,options:{data:{full_name:fullName},emailRedirectTo:location.origin+location.pathname}});
+   const result=await sb.auth.signUp({email,password,options:{data:{full_name:fullName},emailRedirectTo:EMAIL_REDIRECT_URL}});
    if(result.error)throw result.error;
-   if(!result.data.session){authMode("login");say("authMessage","Account created. Check your email for the confirmation link, then return here to sign in.");}
+   if(!result.data.session){authMode("login");say("authMessage","Your Brain Arena account has been created. Check your inbox for the confirmation email, then return here to sign in.");$("resendConfirmationBtn").classList.remove("hidden");}
    else await enterAppOnce();
   }else{
    const result=await sb.auth.signInWithPassword({email,password});if(result.error)throw result.error;await enterAppOnce();
   }
- }catch(err){say("authMessage",err.message||"Authentication failed.",true);}finally{btn.disabled=false;}
+ }catch(err){say("authMessage",err.message||"Authentication failed.",true);if(err&&((err.code||"")==="email_not_confirmed"||(err.message||"").toLowerCase().includes("email not confirmed")))$("resendConfirmationBtn").classList.remove("hidden");}finally{btn.disabled=false;}
 };
+$("resendConfirmationBtn").onclick=async()=>{const email=$("email").value.trim().toLowerCase(),btn=$("resendConfirmationBtn");if(!email){say("authMessage","Enter your email address first.",true);return;}btn.disabled=true;say("authMessage","Sending a new confirmation email…");try{const result=await sb.auth.resend({type:"signup",email,options:{emailRedirectTo:EMAIL_REDIRECT_URL}});if(result.error)throw result.error;say("authMessage","A new Brain Arena confirmation email has been requested. Check your inbox and spam folder.");}catch(err){say("authMessage",err.message||"Could not resend the confirmation email.",true);}finally{btn.disabled=false;}};
 async function enterApp(){
  const result=await sb.auth.getSession(),session=result.data.session;
  if(!session){$("authCard").classList.remove("hidden");$("academicApp").classList.add("hidden");$("logoutBtn").classList.add("hidden");return;}
