@@ -42,7 +42,7 @@
 <button class="secondary" id="howBtn">How premium works</button>
 
 <div class="stats">
-<b>30 <small>questions per subject</small></b>
+<b>80 <small>questions per practice set</small></b>
 <b>14 days <small>premium access</small></b>
 <b>₦1,000 <small>premium fee</small></b>
 </div>
@@ -58,7 +58,43 @@
 </div>
 
 <p id="accessStatus" class="muted"></p>
-<div id="subjectGrid" class="grid"></div>
+
+<div class="card">
+  <div class="picker-grid">
+    <label>Exam board
+      <select id="examBoard">
+        <option value="School Practice">School Practice</option>
+        <option value="WAEC">WAEC</option>
+        <option value="JAMB">JAMB</option>
+        <option value="NECO">NECO</option>
+      </select>
+    </label>
+
+    <label id="examYearWrap" class="hidden">Exam year
+      <select id="examYear">
+        <option value="">No verified years available</option>
+      </select>
+    </label>
+
+    <label>Subject
+      <select id="examSubject">
+        <option value="">Choose a subject</option>
+      </select>
+    </label>
+
+    <label>Difficulty
+      <select id="examDifficulty">
+        <option value="Foundation">Foundation</option>
+        <option value="Intermediate">Intermediate</option>
+        <option value="Advanced">Advanced</option>
+      </select>
+    </label>
+  </div>
+
+  <p class="muted">School Practice provides 80 original questions at each difficulty. WAEC, JAMB and NECO sets appear only after their sources have been verified.</p>
+  <button class="primary full" id="startPastQuestions">Start question set →</button>
+  <p id="pastQuestionMessage" class="muted" role="status" aria-live="polite"></p>
+</div>
 
 <div id="lockedPanel" class="card hidden center">
 <h3>🔒 Unlock Premium</h3>
