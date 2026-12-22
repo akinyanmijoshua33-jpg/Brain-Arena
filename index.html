@@ -76,7 +76,15 @@
 <div class="heading"><div class="eyebrow">MANAGER AREA</div><button class="ghost" data-home>Home</button></div><h2>Admin approvals</h2>
 <div id="adminLoginBox" class="card narrow"><p class="muted">Sign in with the administrator account created in Supabase Authentication.</p>
 <form id="adminLogin"><label>Admin email<input id="adminEmail" type="email" required></label><label>Password<input id="adminPassword" type="password" required></label><button class="primary full">Sign in</button><p id="adminMessage"></p></form></div>
-<div id="adminDashboard" class="hidden"><button class="secondary" id="refreshAdmin">Refresh list</button><button class="secondary" onclick="location.href='admin-past-question-import.html'">Official question import →</button><button class="ghost" id="adminLogout">Sign out</button><div id="submissionsList"></div></div>
+<div id="adminDashboard" class="hidden"><button class="secondary" id="refreshAdmin">Refresh list</button><button class="secondary" onclick="location.href='admin-past-question-import.html'">Official question import →</button><button class="ghost" id="adminLogout">Sign out</button><div id="submissionsList"></div>
+<section class="airtime-admin card">
+ <div class="eyebrow">WEEKLY STUDENT REWARD</div>
+ <h3>₦500 airtime award</h3>
+ <p class="muted">Finalize the previous completed Monday–Sunday leaderboard week. Confirm delivery only after airtime has actually been sent.</p>
+ <button class="secondary" id="finalizeAirtimeWeek">Finalize previous week</button>
+ <p id="airtimeAdminMessage" aria-live="polite"></p>
+ <div id="weeklyAirtimeAwards"><p class="muted">Sign in to load awards.</p></div>
+</section></div>
 </section>
 <section id="how" class="screen hidden">
 <div class="heading"><h2>How premium works</h2><button class="ghost" data-home>Home</button></div>
