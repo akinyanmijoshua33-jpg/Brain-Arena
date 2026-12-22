@@ -127,3 +127,177 @@ revoke all on function public.connect_set_my_display_name(text) from public,anon
 grant execute on function public.connect_set_my_display_name(text) to authenticated;
 revoke all on function public.connect_student_directory() from public,anon;
 grant execute on function public.connect_student_directory() to authenticated;
+
+
+-- =========================================================
+-- WEEKLY ₦500 AIRTIME REWARD
+-- One winner per completed Monday–Sunday round.
+-- Students never receive direct access to award records.
+-- =========================================================
+
+create table if not exists public.weekly_airtime_awards (
+  id uuid primary key default gen_random_uuid(),
+  week_start date not null unique,
+  winner_user_id uuid not null references auth.users(id) on delete restrict,
+  winner_display_name text not null,
+  amount_ngn integer not null default 500 check (amount_ngn=500),
+  status text not null default 'pending' check (status in ('pending','sent')),
+  selected_at timestamptz not null default now(),
+  confirmed_by uuid references auth.users(id),
+  confirmed_at timestamptz,
+  delivery_reference text,
+  admin_notes text
+);
+
+alter table public.weekly_airtime_awards enable row level security;
+revoke all on public.weekly_airtime_awards from public, anon;
+grant select on public.weekly_airtime_awards to authenticated;
+
+drop policy if exists "Admins view weekly airtime awards" on public.weekly_airtime_awards;
+create policy "Admins view weekly airtime awards"
+on public.weekly_airtime_awards
+for select to authenticated
+using (public.connect_is_admin());
+
+create or replace function public.admin_finalize_weekly_airtime_award(p_week_start date)
+returns setof public.weekly_airtime_awards
+language plpgsql
+security definer
+set search_path to 'public','auth'
+as $function$
+declare
+  v_winner record;
+  v_current_week date := date_trunc('week',now())::date;
+begin
+  if auth.uid() is null or not public.connect_is_admin() then
+    raise exception 'Admin access required.';
+  end if;
+  if p_week_start is null
+     or extract(isodow from p_week_start) <> 1
+     or p_week_start >= v_current_week then
+    raise exception 'Only a completed Monday-to-Sunday round can be finalized.';
+  end if;
+
+  select b.user_id,b.display_name
+    into v_winner
+  from public.brain_arena_leaderboard b
+  where b.round_start >= p_week_start::timestamptz
+    and b.round_start < (p_week_start + 7)::timestamptz
+  order by b.total_points desc,
+           b.correct_answers desc,
+           b.updated_at asc,
+           b.user_id asc
+  limit 1;
+
+  if v_winner.user_id is null then
+    raise exception 'No leaderboard entries were found for that week.';
+  end if;
+
+  insert into public.weekly_airtime_awards
+    (week_start,winner_user_id,winner_display_name,amount_ngn,status)
+  values (p_week_start,v_winner.user_id,v_winner.display_name,500,'pending')
+  on conflict (week_start) do nothing;
+
+  return query
+    select * from public.weekly_airtime_awards a
+    where a.week_start=p_week_start;
+end;
+$function$;
+
+create or replace function public.admin_confirm_weekly_airtime_award(
+  p_award_id uuid,
+  p_delivery_reference text default null,
+  p_admin_notes text default null
+)
+returns setof public.weekly_airtime_awards
+language plpgsql
+security definer
+set search_path to 'public','auth'
+as $function$
+begin
+  if auth.uid() is null or not public.connect_is_admin() then
+    raise exception 'Admin access required.';
+  end if;
+
+  update public.weekly_airtime_awards
+  set status='sent',
+      confirmed_by=auth.uid(),
+      confirmed_at=now(),
+      delivery_reference=nullif(left(trim(coalesce(p_delivery_reference,'')),160),''),
+      admin_notes=nullif(left(trim(coalesce(p_admin_notes,'')),1000),'')
+  where id=p_award_id and status='pending';
+
+  if not found then
+    raise exception 'Award not found or already processed.';
+  end if;
+
+  return query
+    select * from public.weekly_airtime_awards
+    where id=p_award_id;
+end;
+$function$;
+
+revoke all on function public.admin_finalize_weekly_airtime_award(date) from public,anon;
+grant execute on function public.admin_finalize_weekly_airtime_award(date) to authenticated;
+revoke all on function public.admin_confirm_weekly_airtime_award(uuid,text,text) from public,anon;
+grant execute on function public.admin_confirm_weekly_airtime_award(uuid,text,text) to authenticated;
+
+-- The cron-only worker is kept in a non-exposed schema and cannot be
+-- executed by anonymous or signed-in students.
+create extension if not exists pg_cron with schema pg_catalog;
+create schema if not exists brain_arena_internal;
+revoke all on schema brain_arena_internal from public,anon,authenticated;
+
+create or replace function brain_arena_internal.finalize_previous_weekly_airtime_award()
+returns void
+language plpgsql
+security definer
+set search_path = pg_catalog,public,pg_temp
+as $function$
+declare
+  v_week_start date := (date_trunc('week',now())::date - 7);
+  v_winner record;
+begin
+  select b.user_id,b.display_name
+    into v_winner
+  from public.brain_arena_leaderboard b
+  where b.round_start >= v_week_start::timestamptz
+    and b.round_start < (v_week_start + 7)::timestamptz
+  order by b.total_points desc,
+           b.correct_answers desc,
+           b.updated_at asc,
+           b.user_id asc
+  limit 1;
+
+  if v_winner.user_id is null then
+    return;
+  end if;
+
+  insert into public.weekly_airtime_awards
+    (week_start,winner_user_id,winner_display_name,amount_ngn,status)
+  values (v_week_start,v_winner.user_id,v_winner.display_name,500,'pending')
+  on conflict (week_start) do nothing;
+end;
+$function$;
+
+revoke all on function brain_arena_internal.finalize_previous_weekly_airtime_award()
+  from public,anon,authenticated;
+
+do $schedule$
+begin
+  if exists (
+    select 1 from cron.job
+    where jobname='brain-arena-weekly-airtime-finalizer'
+  ) then
+    perform cron.unschedule(jobid)
+    from cron.job
+    where jobname='brain-arena-weekly-airtime-finalizer';
+  end if;
+
+  perform cron.schedule(
+    'brain-arena-weekly-airtime-finalizer',
+    '10 0 * * 1',
+    'select brain_arena_internal.finalize_previous_weekly_airtime_award();'
+  );
+end;
+$schedule$;
