@@ -5,30 +5,27 @@
 <meta name="theme-color" content="#173c32"><title>Connect | Brain Arena</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--green:#174c3b;--gold:#d6a93a;--ink:#24231f;--muted:#77746d;--paper:#fffdf8;--line:#e9e1d0}
-*{box-sizing:border-box}body{margin:0;background:#f7f4ec;color:var(--ink);font:15px/1.5 system-ui,Arial,sans-serif}
-header{background:var(--green);color:#fff;padding:14px max(4vw,16px);display:flex;justify-content:space-between;align-items:center;gap:10px}header a{color:white;text-decoration:none;font-weight:850}
-main{max-width:1180px;margin:auto;padding:22px 14px 50px}.muted{color:var(--muted)}h1{color:var(--green);margin:6px 0 4px;font-size:clamp(28px,5vw,40px)}
-.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
-button,input,textarea,select{font:inherit}button{border:0;border-radius:10px;padding:10px 13px;background:var(--green);color:white;font-weight:750;cursor:pointer;margin:3px}button.alt{background:#f3e7c6;color:#503b0d}button:disabled{opacity:.5}
-input,textarea,select{width:100%;padding:11px;border:1px solid #d9d2c3;border-radius:9px;background:white;margin:5px 0 10px}label{display:block;font-weight:700;font-size:13px;margin:9px 0}
-.layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:14px;align-items:start}.list{max-height:65vh;overflow:auto}.person,.thread{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px;border-bottom:1px solid var(--line)}.person:last-child,.thread:last-child{border:0}
-.person small,.thread small{display:block;color:var(--muted)}.thread button{flex:1;text-align:left;background:transparent;color:var(--ink);padding:8px}
-#messages{height:48vh;min-height:280px;overflow:auto;background:#f7f4ec;border-radius:12px;padding:10px}
-.bubble{max-width:82%;padding:10px 12px;border-radius:13px;margin:7px 0;background:white;border:1px solid var(--line);overflow-wrap:anywhere}
-.bubble.mine{margin-left:auto;background:#e7f2eb;border-color:#c8dfd0}.bubble small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
-.send{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:end}.send textarea{min-height:45px;max-height:120px;margin:0}
-#status{min-height:24px;font-weight:700}.error{color:#a12a22}.success{color:#17613e}.hidden{display:none!important}
-.directory{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:5px}.directory label{display:flex;align-items:center;gap:8px;font-weight:500;margin:4px}.directory input{width:auto;margin:0}
-.pill{display:inline-block;border-radius:99px;padding:2px 8px;background:#f3e7c6;color:#503b0d;font-size:11px;font-weight:800}
-@media(max-width:760px){.layout{grid-template-columns:1fr}.list{max-height:250px}#messages{height:45vh}.card{padding:13px}}
+:root{color-scheme:dark;--bg:#07111c;--panel:#101d2d;--panel2:#17263a;--green:#087b68;--mint:#27c6ad;--gold:#d6b45b;--text:#edf4f6;--muted:#91a0ae;--line:#24364a}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:14px/1.42 system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+body{padding-bottom:env(safe-area-inset-bottom)}header{height:62px;background:#0c1725;border-bottom:1px solid var(--line);padding:8px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:20}header a{color:#f5fbfb;text-decoration:none;font-weight:800;font-size:17px}
+main{max-width:1100px;margin:auto;padding:12px 12px 28px}.muted{color:var(--muted)}h1{font-size:21px;margin:0;color:#f4fbfb}h2{font-size:15px;margin:0 0 10px}.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:13px;margin:9px 0}
+button,input,textarea,select{font:inherit}button{border:0;border-radius:11px;padding:9px 13px;background:var(--green);color:#fff;font-weight:700;cursor:pointer}button.alt{background:#20364a;color:#d9f4ef}button:disabled{opacity:.5}
+input,textarea,select{width:100%;padding:11px 12px;border:1px solid #31465b;border-radius:12px;background:#0a1725;color:var(--text);margin:4px 0 8px;outline:none}input:focus,textarea:focus{border-color:var(--mint)}label{display:block;font-size:12px;font-weight:700;margin:8px 0}
+.layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:10px;align-items:start}.list{max-height:55vh;overflow:auto}.person,.thread{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 7px;border-bottom:1px solid #1e3042}.person:last-child,.thread:last-child{border:0}.person small,.thread small{display:block;color:var(--muted);font-size:11px}.thread button{flex:1;text-align:left;background:transparent;color:var(--text);padding:8px}
+.chat-card{height:calc(100dvh - 112px);min-height:490px;display:flex;flex-direction:column;overflow:hidden;padding:0}.chat-head{padding:12px 14px;border-bottom:1px solid var(--line);background:#101d2d;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#messages{flex:1;min-height:0;overflow:auto;background-color:#091522;background-image:radial-gradient(#203247 0.65px,transparent .65px);background-size:16px 16px;padding:13px 11px;scroll-behavior:smooth}
+.bubble{max-width:min(82%,520px);width:max-content;padding:9px 12px;border-radius:15px 15px 15px 5px;margin:6px 0;background:#1b2b40;border:1px solid #263b52;overflow-wrap:anywhere;box-shadow:0 1px 2px #0002}
+.bubble.mine{margin-left:auto;background:#075e50;border-color:#087461;border-radius:15px 15px 5px 15px}.bubble small{display:block;color:#b6c8cc;font-size:10px;margin-top:4px;text-align:right}.bubble audio{display:block;max-width:230px;width:100%;height:34px;margin-top:5px}
+.send{display:flex;align-items:center;gap:7px;padding:9px 10px calc(9px + env(safe-area-inset-bottom));background:#101d2d;border-top:1px solid var(--line);position:sticky;bottom:0;z-index:5}.send textarea{flex:1;min-width:0;min-height:42px;max-height:100px;resize:none;margin:0;border-radius:22px;padding:11px 14px;background:#1a2a3d;border:1px solid #263c52}.send button{width:43px;height:43px;flex:0 0 43px;border-radius:50%;padding:0;font-size:17px}.send .mic{background:#1fc99b;color:#06251f}.send .recording{background:#d94c57;color:white;animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.65}}
+#chatStatus{margin:0;padding:0 12px 5px;background:#101d2d;font-size:11px}.directory{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:5px}.directory label{display:flex;align-items:center;gap:8px;font-weight:500;margin:4px}.directory input{width:auto;margin:0}.hidden{display:none!important}.error{color:#ff9a91}.success{color:#6ee0b8}
+.admin-report{padding:9px 11px;border:1px solid #26384c;border-radius:13px;background:#0c1826;margin-top:10px}.admin-report h2{font-size:13px;margin:0}.report-row{padding:8px 0;border-top:1px solid #23364a;font-size:12px}.report-row small{display:block;color:var(--muted)}
+@media(max-width:760px){main{padding:8px 8px 14px}.layout{grid-template-columns:1fr;gap:8px}.list{max-height:190px}.chat-card{height:calc(100dvh - 92px);min-height:440px;border-radius:15px}.card{padding:11px}.chat-head{padding:10px 12px}.bubble{max-width:88%}.send{padding-bottom:calc(8px + env(safe-area-inset-bottom))}}
 </style>
 </head>
 <body>
 <header><a href="./index.html">🧠 Brain Arena</a><button id="signOut" class="alt hidden">Sign out</button></header>
 <main>
-<div class="muted">BRAIN ARENA COMMUNITY</div><h1>Connect</h1>
-<p class="muted">Chat one-to-one, create reading groups and keep up with your learning community. No subject rooms.</p>
+<div class="muted" style="font-size:11px;letter-spacing:.12em">BRAIN ARENA</div><h1>Connect</h1>
 <section id="auth" class="card">
 <h2>Sign in to Connect</h2><p class="muted">Use your confirmed Brain Arena account.</p>
 <form id="login"><label>Email<input id="email" type="email" autocomplete="username" required></label><label>Password<input id="password" type="password" autocomplete="current-password" required></label><button id="loginBtn">Sign in</button></form>
@@ -53,13 +50,14 @@ input,textarea,select{width:100%;padding:11px;border:1px solid #d9d2c3;border-ra
 <button type="submit">Create group</button></form><p id="groupStatus" role="status"></p></div>
 </aside>
 <section>
-<div class="card">
-<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><div><h2 id="chatTitle" style="margin:0">Choose a conversation</h2><small id="chatMeta" class="muted">Your messages appear here.</small></div><button id="addMember" class="alt hidden">Add selected people</button></div>
+<div class="card chat-card">
+<div class="chat-head"><div><h2 id="chatTitle" style="margin:0">Choose a conversation</h2><small id="chatMeta" class="muted">Your messages appear here.</small></div><button id="addMember" class="alt hidden">Add people</button></div>
 <div id="messages" aria-live="polite"><p class="muted">Open a direct message or group to begin.</p></div>
-<form id="sendForm" class="send hidden"><textarea id="messageText" maxlength="4000" placeholder="Write a message…" required></textarea><button id="sendBtn">Send</button></form>
+<form id="sendForm" class="send hidden"><textarea id="messageText" maxlength="4000" placeholder="Message" required></textarea><button id="sendBtn" title="Send message">➤</button><button type="button" id="voiceBtn" class="mic" title="Record voice message">🎙</button></form>
 <p id="chatStatus" role="status"></p>
 </div>
-<div class="card"><h2>Leaderboard</h2><p class="muted">Names are taken from Brain Arena profiles. Points are shown without rank badges.</p><div id="leaderboard" class="list"></div></div>
+<div class="card"><h2>Leaderboard</h2><p class="muted">Points are shown without rank badges.</p><div id="leaderboard" class="list"></div></div>
+<div id="adminReports" class="admin-report hidden"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>Community reports · Admin only</h2><button id="refreshReports" class="alt" type="button">Refresh</button></div><div id="reportList" class="muted" style="font-size:11px;margin-top:5px">Loading…</div></div>
 </section>
 </div>
 </section>
@@ -69,7 +67,7 @@ const SUPABASE_URL="https://wgticiijleeurkhoztlf.supabase.co";
 const SUPABASE_KEY="sb_publishable_upur5uILYLF32ymOFf18Xg_mAQ1Byhc";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
-let currentUser=null,people=[],threads=[],activeId=null,activeType=null,activeMembers=[],realtime=null;
+let currentUser=null,people=[],threads=[],activeId=null,activeType=null,activeMembers=[],realtime=null,mediaRecorder=null,recordedChunks=[];
 function say(id,msg,error=false){$(id).textContent=msg;$(id).className=error?"error":""}
 function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n}
 function fmt(v){return new Date(v).toLocaleString()}
@@ -81,6 +79,8 @@ async function enter(){
  if(error||!ok){await sb.auth.signOut();say("authStatus","Connect requires a confirmed email and an account without an active restriction.",true);return}
  $("auth").classList.add("hidden");$("app").classList.remove("hidden");$("signOut").classList.remove("hidden");
  await loadAll();
+ const {data:isAdmin}=await sb.rpc("connect_is_admin");
+ if(isAdmin===true){$("adminReports").classList.remove("hidden");await loadReports()}
 }
 $("login").onsubmit=async e=>{e.preventDefault();$("loginBtn").disabled=true;const {error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)say("authStatus",error.message,true);else await enter();$("loginBtn").disabled=false};
 $("signOut").onclick=async()=>{if(realtime)await sb.removeChannel(realtime);await sb.auth.signOut();currentUser=null;activeId=null;await enter()};
@@ -173,7 +173,8 @@ function drawMessages(rows){
   const b=el("div","bubble"+(m.sender_id===currentUser.id?" mine":""));
   b.append(el("div","",m.deleted_at?"Message deleted":m.body));
   const read=m.sender_id===currentUser.id&&activeMembers.some(x=>x.user_id!==currentUser.id&&x.last_read_at&&new Date(x.last_read_at)>=new Date(m.created_at));
-  b.append(el("small","",fmt(m.created_at)+(m.edited_at?" · edited":"")+(read?" · Read":"")));
+  if(m.media_path&&m.message_type==="voice"){const a=document.createElement("audio");a.controls=true;a.preload="none";sb.storage.from("connect-media").createSignedUrl(m.media_path,3600).then(({data})=>{if(data?.signedUrl)a.src=data.signedUrl});b.append(a)}
+  b.append(el("small","",fmt(m.created_at)+(m.edited_at?" · edited":"")+(read?" · ✓✓":"")));
   box.append(b);
  });
  if(!rows.length)box.append(el("p","muted","No messages yet. Start the conversation."));
@@ -205,6 +206,40 @@ $("addMember").onclick=async()=>{
  for(const id of selected){const {error}=await sb.rpc("connect_add_group_member",{p_conversation_id:activeId,p_target_user_id:id});if(error){say("chatStatus",error.message,true);break}}
  await openChat(activeId);$("addMember").disabled=false;
 };
+
+async function loadReports(){
+ const box=$("reportList");box.textContent="Loading reports…";
+ const {data,error}=await sb.from("connect_reports").select("id,reason,status,created_at,reporter_id,reported_user_id,conversation_id,message_id").order("created_at",{ascending:false}).limit(30);
+ if(error){box.textContent=error.message;return}
+ box.replaceChildren();
+ if(!data?.length){box.textContent="No community reports. Great!";return}
+ data.forEach(r=>{const row=el("div","report-row");row.append(el("div","",r.reason||"Community report"),el("small","",new Date(r.created_at).toLocaleString()+" · "+(r.status||"open")));box.append(row)});
+}
+$("refreshReports").onclick=loadReports;
+$("voiceBtn").onclick=async()=>{
+ if(!activeId)return;
+ if(mediaRecorder&&mediaRecorder.state==="recording"){mediaRecorder.stop();$("voiceBtn").textContent="🎙";$("voiceBtn").classList.remove("recording");return}
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){say("chatStatus","Voice recording is not supported by this browser.",true);return}
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  recordedChunks=[];mediaRecorder=new MediaRecorder(stream);
+  mediaRecorder.ondataavailable=e=>{if(e.data.size)recordedChunks.push(e.data)};
+  mediaRecorder.onstop=async()=>{
+   stream.getTracks().forEach(t=>t.stop());
+   const blob=new Blob(recordedChunks,{type:mediaRecorder.mimeType||"audio/webm"});
+   if(!blob.size){say("chatStatus","No audio was recorded.",true);return}
+   const ext=(blob.type.includes("mp4")?"m4a":"webm"),path=activeId+"/"+currentUser.id+"/"+Date.now()+"."+ext;
+   say("chatStatus","Sending voice message…");
+   const {error:upErr}=await sb.storage.from("connect-media").upload(path,blob,{contentType:blob.type,upsert:false});
+   if(upErr){say("chatStatus",upErr.message,true);return}
+   const {error:msgErr}=await sb.from("connect_messages").insert({conversation_id:activeId,sender_id:currentUser.id,body:"",message_type:"voice",media_path:path,media_name:"Voice message",media_mime:blob.type});
+   if(msgErr){say("chatStatus",msgErr.message,true);return}
+   say("chatStatus","Voice message sent.");await refreshMessages();
+  };
+  mediaRecorder.start();$("voiceBtn").textContent="■";$("voiceBtn").classList.add("recording");say("chatStatus","Recording… tap the red button to send.");
+ }catch(err){say("chatStatus",err.message||"Microphone permission was not granted.",true)}
+};
+
 enter();
 </script>
 </body></html>
