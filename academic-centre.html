@@ -100,7 +100,7 @@ $("logoutBtn").onclick=async()=>{await sb.auth.signOut();$("academicApp").classL
 function currentClass(){return $("classLevel").value;}function currentTerm(){return $("term").value;}
 $("classLevel").onchange=()=>checkAccess(false);$("term").onchange=()=>checkAccess(false);
 async function checkAccess(startTrial){
- $("accessMessage").textContent="Checking access for "+currentClass()+" · "+currentTerm()+"…";
+ currentAccess=null;$("accessMessage").textContent="Checking access for "+currentClass()+" · "+currentTerm()+"…";
  $("accessPanel").classList.add("hidden");$("contentPanel").classList.add("hidden");
  const result=await sb.rpc("academic_access_status",{p_class_level:currentClass(),p_term:currentTerm(),p_start_trial:!!startTrial});
  if(result.error){say("accessMessage",result.error.message,true);return;}
@@ -162,7 +162,6 @@ sb.auth.onAuthStateChange((event,session)=>{
  if(event==="SIGNED_OUT"){$("authCard").classList.remove("hidden");$("academicApp").classList.add("hidden");$("logoutBtn").classList.add("hidden");}
  if(event==="SIGNED_IN"&&session&&session.user.email_confirmed_at)void enterAppOnce();
 });
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)void enterAppOnce();});
 $("year").textContent=new Date().getFullYear();void enterAppOnce();
 </script>
 </body>
