@@ -190,7 +190,7 @@ $("groupForm").onsubmit=async e=>{
  e.preventDefault();const title=$("groupName").value.trim();const selected=[...$("inviteList").querySelectorAll("input:checked")].map(x=>x.value);
  if(title.length<2){say("groupStatus","Group name must have at least 2 characters.",true);return}
  if(!selected.length){say("groupStatus","Choose at least one person to invite.",true);return}
- const btn=e.submitter;btn.disabled=true;
+ const btn=e.submitter||$("groupForm").querySelector("button[type='submit']")||$("groupForm").querySelector("button");btn.disabled=true;
  const {data:conv,error}=await sb.from("connect_conversations").insert({title,description:"Brain Arena reading group",conversation_type:"group",created_by:currentUser.id}).select("id").single();
  if(error){say("groupStatus",error.message,true);btn.disabled=false;return}
  const {error:addError}=await sb.from("connect_conversation_members").insert(selected.map(user_id=>({conversation_id:conv.id,user_id,member_role:"member"})));
