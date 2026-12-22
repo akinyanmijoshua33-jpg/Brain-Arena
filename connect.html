@@ -256,11 +256,11 @@ $("voiceBtn").onclick=async()=>{
    stream.getTracks().forEach(t=>t.stop());
    const blob=new Blob(recordedChunks,{type:mediaRecorder.mimeType||"audio/webm"});
    if(!blob.size){say("chatStatus","No audio was recorded.",true);return}
-   const ext=(blob.type.includes("mp4")?"m4a":"webm"),path=activeId+"/"+currentUser.id+"/"+Date.now()+"."+ext;
+   const baseMime=blob.type.split(";")[0]||"audio/webm";const ext=(baseMime==="audio/mp4"?"m4a":"webm"),path=activeId+"/"+currentUser.id+"/"+Date.now()+"."+ext;
    say("chatStatus","Sending voice message…");
-   const {error:upErr}=await sb.storage.from("connect-media").upload(path,blob,{contentType:blob.type,upsert:false});
+   const {error:upErr}=await sb.storage.from("connect-media").upload(path,blob,{contentType:baseMime,upsert:false});
    if(upErr){say("chatStatus",upErr.message,true);return}
-   const {error:msgErr}=await sb.from("connect_messages").insert({conversation_id:activeId,sender_id:currentUser.id,body:"",message_type:"voice",media_path:path,media_name:"Voice message",media_mime:blob.type});
+   const {error:msgErr}=await sb.from("connect_messages").insert({conversation_id:activeId,sender_id:currentUser.id,body:"",message_type:"voice",media_path:path,media_name:"Voice message",media_mime:baseMime});
    if(msgErr){say("chatStatus",msgErr.message,true);return}
    say("chatStatus","Voice message sent.");await refreshMessages();
   };
