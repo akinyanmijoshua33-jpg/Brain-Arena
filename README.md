@@ -138,3 +138,12 @@ The WAEC, JAMB and NECO references above are research starting points, not permi
 - The `past_questions` table records `rights_status`, `rights_holder`, `rights_evidence_url` and `rights_reviewed_at`.
 - Published official-board question text is blocked unless its source is verified and a documented public-domain, licensed or permission-granted reproduction basis is recorded. A link-only reference is not permission to reproduce question text.
 - Do not import copyrighted exam questions merely because they are publicly viewable online. Use official links, licensed material, public-domain content, or written permission where required.
+
+### Official Past Questions import review
+
+- Import batches and their 80 question items are stored in `past_question_import_batches` and `past_question_import_items`; RLS limits table management to authenticated administrators.
+- Approval requires exactly 80 distinct questions, an admin reviewer, and explicit rights clearance.
+- A source URL or public release alone is not treated as permission to reproduce official exam text. Publication is limited to a documented public-domain, open-license, or written-permission basis with evidence URL.
+- Publishing writes the rights status, rights holder, evidence URL and review timestamp into each `past_questions` row. The database constraint prevents an official set from being published without these fields.
+- Approval and publication RPCs are executable by authenticated users only and independently verify the caller's admin role.
+- The import workflow is currently database-backed. A dedicated admin screen and real signed-in administrator end-to-end test remain outstanding.
