@@ -191,7 +191,7 @@ async function submitAnswer(letter,button){
  say("answerSaveStatus","Saving your answer to your Brain Arena account…");
  let response=null;
  for(let attempt=0;attempt<3;attempt++){
-  response=await sb.rpc("submit_past_question_answer",{p_session_id:sessionId,p_question_id:setRows[index].id,p_selected_option:letter});
+  try{response=await sb.rpc("submit_past_question_answer",{p_session_id:sessionId,p_question_id:setRows[index].id,p_selected_option:letter});}catch(err){response={data:null,error:{message:err.message||"Network request failed"}};}
   if(!response.error)break;
   const detail=(response.error.message||"").toLowerCase();
   if(!/failed to fetch|network|timeout|502|503|504|429|gateway/.test(detail)||attempt===2)break;
@@ -227,7 +227,7 @@ async function finishSet(confirmBeforeSubmit=true){
  say("answerSaveStatus","Checking all 80 saved answers and submitting your set…");
  let finalResponse=null;
  for(let attempt=0;attempt<2;attempt++){
-  finalResponse=await sb.rpc("finish_past_question_set",{p_session_id:sessionId});
+  try{finalResponse=await sb.rpc("finish_past_question_set",{p_session_id:sessionId});}catch(err){finalResponse={data:null,error:{message:err.message||"Network request failed"}};}
   if(!finalResponse.error)break;
   const detail=(finalResponse.error.message||"").toLowerCase();
   if(!/failed to fetch|network|timeout|502|503|504|gateway/.test(detail)||attempt===1)break;
