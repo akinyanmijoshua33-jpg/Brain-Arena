@@ -143,7 +143,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 </aside>
 <section>
 <div class="card chat-card">
-<div class="chat-head"><div><h2 id="chatTitle" style="margin:0">Choose a conversation</h2><small id="chatMeta" class="muted">Your messages appear here.</small></div><button id="addMember" class="alt hidden">Add people</button></div>
+<div class="chat-head"><div><h2 id="chatTitle" style="margin:0">Choose a conversation</h2><small id="chatMeta" class="muted">Your messages appear here.</small></div><button id="addMember" class="alt hidden">Add people</button><button id="groupDetailsBtn" class="alt hidden" type="button">Group details</button></div>
 <div id="pinnedStrip" class="pinned-strip" aria-label="Pinned messages"></div><div id="messages" aria-live="polite"><p class="muted">Open a direct message or group to begin.</p></div>
 <div id="replyPreview" class="replying hidden"></div><form id="sendForm" class="send hidden" aria-label="Message composer"><button type="button" id="emojiBtn" class="composer-tool" title="Insert emoji" aria-label="Insert emoji">☺</button><textarea id="messageText" maxlength="4000" placeholder="Message" aria-label="Type a message" required></textarea><button id="sendBtn" class="send-action" title="Send message" aria-label="Send message">➤</button><button type="button" id="voiceBtn" class="mic" title="Record voice message" aria-label="Record voice message">🎙</button></form>
 <p id="chatStatus" role="status"></p>
@@ -178,6 +178,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 <div id="statusActivity" class="status-overlay hidden" role="dialog" aria-modal="true" aria-label="Status activity">
  <div class="status-activity-sheet"><div class="status-sheet-grip"></div><div class="status-sheet-head"><button id="closeStatusActivity" class="status-icon-btn" type="button" aria-label="Close">×</button><strong>Status activity</strong><span></span></div><div class="status-activity-summary" id="statusActivitySummary"></div><div class="status-activity-tabs"><button type="button" class="active" data-activity="likes">Likes</button><button type="button" data-activity="reshares">Reshares</button><button type="button" data-activity="views">Views</button></div><div id="statusActivityList" class="status-activity-list"></div></div>
 </div>
+<div id="groupDetailsOverlay" class="status-overlay hidden" role="dialog" aria-modal="true" aria-label="Group details"><div class="status-activity-sheet"><div class="status-sheet-grip"></div><div class="status-sheet-head"><button id="closeGroupDetails" class="status-icon-btn" type="button" aria-label="Close">×</button><strong>Group details</strong><span></span></div><p id="groupDetailsMeta" class="muted" style="font-size:11px"></p><div id="groupMemberList" class="status-activity-list"></div></div></div>
 <div id="communitiesPanel" class="tab-panel"><div class="card"><h2>Communities</h2><div id="communityThreads" class="list"></div></div></div>
 </section>
 </main>
@@ -475,7 +476,7 @@ async function openChat(id){
  const {data:conv}=await sb.from("connect_conversations").select("title,conversation_type,description").eq("id",id).single();
  $("chatTitle").textContent=conv?.title||(activeType==="direct"?"Direct message":"Reading group");
  $("chatMeta").textContent=activeMembers.length+" members · "+(activeType==="group"?"Group reading and chat":"Private conversation");
- $("addMember").classList.toggle("hidden",activeType!=="group"||!activeMembers.some(m=>m.user_id===currentUser.id&&["owner","admin"].includes(m.member_role)));
+ $("addMember").classList.toggle("hidden",activeType!=="group"||!activeMembers.some(m=>m.user_id===currentUser.id&&["owner","admin"].includes(m.member_role)));$("groupDetailsBtn").classList.toggle("hidden",activeType!=="group");
  $("sendForm").classList.remove("hidden");
  const {data:msgs,error}=await sb.from("connect_messages").select("id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,media_name,media_mime,reply_to,forwarded_from").eq("conversation_id",id).not("id","in","(00000000-0000-0000-0000-000000000000)").order("created_at",{ascending:true}).limit(300);
  if(error){say("chatStatus",error.message,true);return}
@@ -558,6 +559,26 @@ $("groupForm").onsubmit=async e=>{
  if(addError){say("groupStatus","Group created, but some invitations failed: "+addError.message,true)}else{say("groupStatus","Reading group created.");$("groupForm").reset()}
  await loadThreads();await openChat(conv.id);btn.disabled=false;
 };
+function openGroupDetails(){
+ if(activeType!=="group"||!activeId)return;
+ const admins=activeMembers.some(m=>m.user_id===currentUser.id&&["owner","admin"].includes(m.member_role));
+ $("groupDetailsMeta").textContent=activeMembers.length+" members · "+(admins?"You can manage group members.":"Only group admins can manage members.");
+ const box=$("groupMemberList");box.replaceChildren();
+ activeMembers.forEach(m=>{
+  const p=people.find(x=>x.user_id===m.user_id),name=m.user_id===currentUser.id?"You":(p?.display_name||"Brain Arena member");
+  const row=el("div","status-activity-person");row.append(el("span","status-feed-avatar",statusInitials(name)));
+  const copy=el("div","",name);copy.append(el("small","",m.member_role==="owner"?"Group owner":m.member_role==="admin"?"Group admin":"Member"));row.append(copy);
+  if(admins&&m.user_id!==currentUser.id&&m.member_role!=="owner"){
+   const actions=el("div","");actions.style.display="flex";actions.style.gap="5px";
+   const manage=(label,action)=>{const b=el("button","alt",label);b.type="button";b.style.fontSize="10px";b.style.padding="6px 8px";b.onclick=async()=>{if(action==="remove"&&!confirm("Remove "+name+" from this group?"))return;b.disabled=true;const {error}=await sb.rpc("connect_manage_group_member",{p_conversation_id:activeId,p_target_user_id:m.user_id,p_action:action});if(error){alert(error.message);b.disabled=false;return}await openChat(activeId);openGroupDetails()};actions.append(b)};
+   if(m.member_role==="admin")manage("Demote","demote");else manage("Make admin","promote");manage("Remove","remove");row.append(actions);
+  }
+  box.append(row);
+ });
+ $("groupDetailsOverlay").classList.remove("hidden");
+}
+$("groupDetailsBtn").onclick=openGroupDetails;
+$("closeGroupDetails").onclick=()=>$("groupDetailsOverlay").classList.add("hidden");
 $("addMember").onclick=async()=>{
  if(!activeId||activeType!=="group")return;
  const selected=[...$("inviteList").querySelectorAll("input:checked")].map(x=>x.value);
