@@ -79,7 +79,7 @@
 <label>Gmail / email<input id="studentEmail" type="email" required maxlength="200" placeholder="you@example.com"></label>
 <label>Transaction reference<input id="paymentRef" required maxlength="120" placeholder="Transfer reference"></label>
 <label>Date and time<input id="paymentTime" type="datetime-local" required></label>
-<label>Upload receipt<input id="receipt" type="file" accept="image/*,.pdf" required></label>
+<label>Upload receipt<input id="receipt" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required></label>
 <small class="muted">Image or PDF, maximum 5 MB.</small>
 <label>Note (optional)<textarea id="paymentNote" rows="3" maxlength="500"></textarea></label>
 <button id="submitPayment" class="primary full" type="submit">Submit for admin approval</button>
