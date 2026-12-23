@@ -136,3 +136,9 @@ $function$;
 
 revoke all on function public.submit_academic_topic_answer(uuid,text) from public, anon;
 grant execute on function public.submit_academic_topic_answer(uuid,text) to authenticated;
+
+-- Keep the history index aligned with the academic question foreign key.
+drop index if exists public.question_attempts_academic_history_idx;
+create index question_attempts_academic_history_idx
+  on public.question_attempts(user_id,academic_topic_question_id,attempted_at desc)
+  where academic_topic_question_id is not null;
