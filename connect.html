@@ -79,6 +79,23 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 }
 @media(prefers-reduced-motion:reduce){.person,.thread,.top-tabs button{transition:none}}
 
+
+/* Communities directory cards */
+#communitiesPanel>.card{max-width:820px;margin:12px auto;padding:clamp(15px,2.5vw,22px)}
+#communitiesPanel>.card>h2{font-size:17px;margin-bottom:14px;color:#f3edda}
+.community-card{display:flex;align-items:center;gap:12px;padding:12px;margin:8px 0;border:1px solid #354b39;border-radius:14px;background:linear-gradient(115deg,#1c3023,#17271e)}
+.community-mark{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(145deg,#e8cf91,#a77d35);color:#233225;font-weight:850;font-size:12px;letter-spacing:.4px}
+.community-copy{min-width:0;flex:1}
+.community-copy strong{display:block;font-size:13px;line-height:1.4;color:#f3f0e5}
+.community-copy small{display:block;margin-top:3px;color:#c8b47d;font-size:10px}
+.community-copy p{font-size:11px;line-height:1.5;margin:5px 0 0;overflow-wrap:anywhere}
+.community-open{padding:7px 12px;border:1px solid #64734f;background:#2b4430;color:#f0dfae;font-size:11px}
+.community-empty{padding:24px 14px;text-align:center;border:1px dashed #536447;border-radius:15px;background:linear-gradient(145deg,#192b20,#14231b)}
+.community-empty strong{font-size:14px;color:#e4c77e}
+.community-empty p{max-width:360px;margin:7px auto 13px;font-size:12px;line-height:1.55}
+.community-create{font-size:12px;padding:9px 14px}
+@media(max-width:520px){.community-card{gap:9px;padding:10px}.community-mark{width:37px;height:37px;flex-basis:37px;border-radius:11px}.community-copy p{font-size:10px}.community-open{padding:7px 9px}}
+
 </style>
 </head>
 <body>
@@ -166,7 +183,29 @@ $("menuSignOut").onclick=()=>{$("headerMenu").classList.add("hidden");$("signOut
 $("openReports").onclick=()=>{$("headerMenu").classList.add("hidden");$("adminReports").classList.toggle("hidden");if(!$("adminReports").classList.contains("hidden"))loadReports()};
 $("closeReports").onclick=()=>$("adminReports").classList.add("hidden");
 document.addEventListener("click",e=>{if(!e.target.closest("#headerMenu")&&!e.target.closest("#headMenu"))$("headerMenu").classList.add("hidden")});
-function drawCommunities(){const box=$("communityThreads");box.replaceChildren();const groups=threads.filter(t=>t.conversation_type==="group");groups.forEach(t=>{const line=el("div","thread");const b=el("button","",t.displayTitle||"Community");b.onclick=()=>{setTab("chats");openChat(t.id)};line.append(b);box.append(line)});if(!groups.length)box.append(el("p","muted","No communities yet. Create a reading group to get started."))}
+function drawCommunities(){
+ const box=$("communityThreads");box.replaceChildren();
+ const groups=threads.filter(t=>t.conversation_type==="group");
+ if(!groups.length){
+  const empty=el("div","community-empty");
+  empty.append(el("strong","","Your learning circles start here"));
+  empty.append(el("p","muted","Create a reading group, invite classmates and keep your discussions together."));
+  const create=el("button","community-create","Create a reading group");
+  create.type="button";create.onclick=()=>{setTab("chats");$("groupForm").scrollIntoView({behavior:"smooth",block:"center"});$("groupName").focus()};
+  empty.append(create);box.append(empty);return;
+ }
+ groups.forEach(t=>{
+  const line=el("article","community-card");
+  const mark=el("span","community-mark","BA");
+  const copy=el("div","community-copy");
+  copy.append(el("strong","",t.displayTitle||"Reading group"));
+  copy.append(el("small","",String(t.memberCount||1)+" members · Reading circle"));
+  if(t.description)copy.append(el("p","muted",t.description));
+  const open=el("button","community-open","Open");
+  open.type="button";open.onclick=()=>{setTab("chats");openChat(t.id)};
+  line.append(mark,copy,open);box.append(line);
+ });
+}
 function drawPeople(){
  const q=$("searchPeople").value.trim().toLowerCase();
  const filtered=people.filter(p=>p.user_id!==currentUser.id&&((p.display_name||"").toLowerCase().includes(q)||(p.username||"").toLowerCase().includes(q)));
@@ -206,7 +245,7 @@ async function loadThreads(){
   threads=(rows||[]).map(t=>{
    const other=(allMembers||[]).filter(m=>m.conversation_id===t.id&&m.user_id!==currentUser.id);
    const names=other.map(m=>people.find(p=>p.user_id===m.user_id)?.display_name).filter(Boolean);
-   return {...t,displayTitle:t.conversation_type==="direct"?(names[0]||"Direct message"):(t.title||"Reading group")};
+   return {...t,memberCount:(allMembers||[]).filter(m=>m.conversation_id===t.id).length,displayTitle:t.conversation_type==="direct"?(names[0]||"Direct message"):(t.title||"Reading group")};
   });
  }
  const box=$("threads");box.replaceChildren();
