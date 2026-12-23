@@ -218,7 +218,7 @@ async function loadAll(){
  $("displayName").value=profile?.display_name||currentUser.user_metadata?.display_name||"";
  $("helloLine").textContent="Hello, "+displayName;
  if(error){say("profileStatus",error.message,true);return}
- people=directory||[];drawPeople();drawLeaderboard();renderThreads();
+ people=directory||[];drawPeople();drawLeaderboard();await resolveThreadTitles();
 }
 async function refreshLeaderboard(){if(!currentUser)return;const {data,error}=await sb.rpc("connect_student_directory");if(error){console.warn("Leaderboard auto-refresh:",error.message);return}people=data||[];drawPeople();drawLeaderboard()}
 function scheduleLeaderboardRefresh(){if(leaderboardDebounce)clearTimeout(leaderboardDebounce);leaderboardDebounce=setTimeout(()=>refreshLeaderboard(),450)}
@@ -373,6 +373,18 @@ async function loadThreadPreviews(memberRows){
   const otherNames=others.map(x=>people.find(p=>p.user_id===x.user_id)?.display_name).filter(Boolean);
   const displayTitle=t.conversation_type==="direct"?(otherNames[0]||t.displayTitle):(t.title||"Reading group");
   return {...t,displayTitle,lastMessagePreview:preview,unreadCount:unread.get(t.id)||0};
+ });
+ renderThreads();
+}
+async function resolveThreadTitles(){
+ const ids=threads.map(t=>t.id);if(!ids.length)return;
+ const {data:members,error}=await sb.from("connect_conversation_members").select("conversation_id,user_id").in("conversation_id",ids);
+ if(error)return;
+ threads=threads.map(t=>{
+  if(t.conversation_type!=="direct")return t;
+  const other=(members||[]).find(m=>m.conversation_id===t.id&&m.user_id!==currentUser.id);
+  const profile=people.find(p=>p.user_id===other?.user_id);
+  return {...t,displayTitle:profile?.display_name||t.displayTitle||"Direct message"};
  });
  renderThreads();
 }
