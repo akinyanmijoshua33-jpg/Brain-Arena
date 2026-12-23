@@ -23,6 +23,11 @@ REVOKE SELECT ON TABLE public.past_questions FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.get_past_question_set(text,integer,text,text)
   FROM PUBLIC, anon, authenticated;
 
+-- Legacy trigger helper is not attached to a trigger and is not called by
+-- the current application; no client role needs direct execution.
+REVOKE ALL ON FUNCTION public.require_verified_payment_owner()
+  FROM PUBLIC, anon, authenticated;
+
 -- Verification:
 SELECT p.proname,
        has_function_privilege('anon',p.oid,'EXECUTE') AS anon_execute,
@@ -30,7 +35,7 @@ SELECT p.proname,
 FROM pg_proc p
 JOIN pg_namespace n ON n.oid=p.pronamespace
 WHERE n.nspname='public'
-  AND p.proname IN ('brain_arena_monthly_practice_set','brain_arena_submit_score','get_past_question_set')
+  AND p.proname IN ('brain_arena_monthly_practice_set','brain_arena_submit_score','get_past_question_set','require_verified_payment_owner')
 ORDER BY p.proname;
 
 -- Additional legacy/trigger function lockdown.
