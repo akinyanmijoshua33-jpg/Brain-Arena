@@ -163,11 +163,12 @@ async function loadSubjects(){
 function renderStudyNotes(container,raw){
  container.replaceChildren();
  const lines=String(raw||"").split(String.fromCharCode(10));
- let paragraph=[];
+ let paragraph=[],firstContent=true;
  const flush=()=>{if(!paragraph.length)return;const p=document.createElement("p");p.textContent=paragraph.join(" ");container.appendChild(p);paragraph=[]};
  lines.forEach((line,index)=>{
   const value=line.trim();
   if(!value){flush();return}
+  if(firstContent){firstContent=false;if(value===value.toUpperCase())return}
   const first=value.charAt(0);
   const bullet=(first==="-"||first==="•"||first==="*")&&value.length>2&&value.charAt(1)===" ";
   const dot=value.indexOf(". "),paren=value.indexOf(") ");
