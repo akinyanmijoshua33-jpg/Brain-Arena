@@ -27,6 +27,42 @@ button.alt{background:#f3e7c6;color:#503b0d}button:disabled{opacity:.5;cursor:no
 .pill{display:inline-block;border-radius:99px;background:#f3e7c6;padding:4px 10px;font-size:12px;font-weight:800;color:#503b0d}
 footer{text-align:center;color:var(--muted);padding:20px;font-size:12px}
 @media(max-width:600px){.card{padding:16px}header{padding:12px 16px}}
+
+/* Brain Arena exam experience refinement */
+.wrap{max-width:940px;padding-top:30px}
+.wrap>h1{letter-spacing:-1.4px}
+#appPanel>.card:first-child{background:linear-gradient(135deg,#fffefa 0%,#f8f2e5 100%);border-color:#dfd1b5}
+#appPanel>.card:first-child .grid{gap:14px}
+#startBtn{min-height:48px;padding-inline:22px;box-shadow:0 7px 18px #24563f20}
+#quizCard{max-width:790px;margin:22px auto;padding:clamp(18px,3.4vw,30px);border-color:#dfd1b5;box-shadow:0 16px 42px #3528170c}
+#quizCard #setLabel{display:inline-flex;align-items:center;min-height:28px;padding:5px 10px;border-radius:99px;background:#f3e7c6;color:#60491a;font-size:11px;font-weight:800;letter-spacing:.25px}
+#quizCard .progress{height:7px;margin:18px 0 12px;background:#e9e2d6}
+#quizCard .progress span{background:linear-gradient(90deg,#24563f,#c9a45b);transition:width .25s ease}
+#questionCount{font-size:13px;color:#5c5145}
+#scoreLabel{background:#e9f1e9;color:#24563f;padding:6px 12px}
+#questionText{font-size:clamp(19px,3vw,25px);line-height:1.48;letter-spacing:-.25px;margin:26px 0 20px}
+#options{display:grid;gap:10px}
+#options .option{position:relative;display:flex;align-items:flex-start;gap:11px;min-height:54px;margin:0;padding:14px 15px;border-radius:13px;line-height:1.45;font-size:15px;transition:border-color .16s,background .16s,transform .16s}
+#options .option:not(:disabled):hover{border-color:#c9a45b;background:#fffaf0;transform:translateY(-1px)}
+#options .option:focus-visible,#nextBtn:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #c9a45b;outline-offset:2px}
+#options .option.correct{border:1.5px solid #27825a;background:#edf7ef;color:#174a31}
+#options .option.wrong{border:1.5px solid #b94a42;background:#fff1ef;color:#792b25}
+#explanation{font-size:14px;line-height:1.65}
+#nextBtn{margin-top:14px;min-width:180px;min-height:46px}
+#reviewCard{border-color:#dfd1b5}
+#reviewSummary{padding:16px;border-radius:14px;background:#f3eee2;color:#24563f;font-weight:800;line-height:1.65}
+.review-item{padding:17px 0}
+.review-item strong{display:block;line-height:1.55}
+.review-item p{font-size:14px;line-height:1.6}
+@media(max-width:600px){
+ .wrap{padding:20px 12px 44px}
+ #quizCard{margin:12px 0;padding:17px 14px;border-radius:16px}
+ #questionText{font-size:20px;margin:22px 0 16px}
+ #options .option{min-height:52px;padding:13px 12px;font-size:14px}
+ #nextBtn{width:100%;margin-right:0}
+}
+@media(prefers-reduced-motion:reduce){#quizCard .progress span,#options .option{transition:none}}
+
 </style>
 </head>
 <body>
@@ -127,7 +163,7 @@ async function resumeSavedSet(){let raw=localStorage.getItem("ba_past_question_r
 function drawQuestion(){answered=false;let q=setRows[index];$("questionCount").textContent="Question "+(index+1)+" of 80";$("scoreLabel").textContent="Score: "+score;$("progressFill").style.width=(index/80*100)+"%";$("questionText").textContent=q.question_text;$("options").innerHTML="";$("explanation").classList.add("hidden");$("nextBtn").disabled=true;$("nextBtn").textContent=index===79?"Finish and review →":"Next question →";[["A",q.option_a],["B",q.option_b],["C",q.option_c],["D",q.option_d]].forEach(([letter,value])=>{let b=document.createElement("button");b.type="button";b.className="option";b.textContent=letter+". "+value;b.onclick=()=>submitAnswer(letter,b);$("options").appendChild(b)})}
 async function submitAnswer(letter,button){if(answered)return;answered=true;[...$("options").children].forEach(b=>b.disabled=true);button.disabled=true;let {data,error}=await sb.rpc("submit_past_question_answer",{p_session_id:sessionId,p_question_id:setRows[index].id,p_selected_option:letter});if(error){answered=false;[...$("options").children].forEach(b=>b.disabled=false);say("status","Answer could not be saved: "+error.message,true);return}let result=data&&data[0];if(!result){say("status","No answer result was returned.",true);return}if(result.is_correct)score++;[...$("options").children].forEach(b=>{if(b.textContent.startsWith(result.correct_option+"."))b.classList.add("correct")});if(!result.is_correct)button.classList.add("wrong");$("scoreLabel").textContent="Score: "+score;$("explanation").classList.remove("hidden");$("explanation").textContent=(result.is_correct?"Correct! ":"Not quite. Correct answer: "+result.correct_option+". ")+result.explanation;$("progressFill").style.width=((index+1)/80*100)+"%";$("nextBtn").disabled=false}
 $("nextBtn").onclick=async()=>{if(!answered)return;if(index<79){index++;drawQuestion()}else await finishSet()};
-async function finishSet(){ $("quizCard").classList.add("hidden");$("reviewCard").classList.remove("hidden");say("reviewSummary","Loading your saved answer review…");let {data,error}=await sb.rpc("get_my_past_question_review",{p_session_id:sessionId});if(error){say("reviewSummary","Could not load saved review: "+error.message,true);return}localStorage.removeItem("ba_past_question_resume_v1");let byId=new Map((data||[]).map(x=>[x.question_id,x]));let list=$("reviewList");list.innerHTML="";let correct=0,reviewed=0;setRows.forEach((q,i)=>{let a=byId.get(q.id);if(!a)return;reviewed++;if(a.is_correct)correct++;let item=document.createElement("article");item.className="review-item";let heading=document.createElement("strong");heading.textContent=(i+1)+". "+q.question_text;let answer=document.createElement("p");answer.textContent="Your answer: "+a.selected_option+" · Correct answer: "+a.correct_option+" · "+(a.is_correct?"Correct":"Incorrect");let why=document.createElement("p");why.className="muted";why.textContent=a.explanation;item.append(heading,answer,why);list.appendChild(item)});say("reviewSummary","Score: "+score+"/80 · Saved answers reviewed: "+reviewed+"/80. "+(reviewed<80?"Some answers may not have saved; please check your connection.":"All answers and explanations are available below."))}
+async function finishSet(){ $("quizCard").classList.add("hidden");$("reviewCard").classList.remove("hidden");say("reviewSummary","Loading your saved answer review…");let {data,error}=await sb.rpc("get_my_past_question_review",{p_session_id:sessionId});if(error){say("reviewSummary","Could not load saved review: "+error.message,true);return}localStorage.removeItem("ba_past_question_resume_v1");let byId=new Map((data||[]).map(x=>[x.question_id,x]));let list=$("reviewList");list.innerHTML="";let correct=0,reviewed=0;setRows.forEach((q,i)=>{let a=byId.get(q.id);if(!a)return;reviewed++;if(a.is_correct)correct++;let item=document.createElement("article");item.className="review-item";let heading=document.createElement("strong");heading.textContent=(i+1)+". "+q.question_text;let answer=document.createElement("p");answer.textContent="Your answer: "+a.selected_option+" · Correct answer: "+a.correct_option+" · "+(a.is_correct?"Correct":"Incorrect");let why=document.createElement("p");why.className="muted";why.textContent=a.explanation;item.append(heading,answer,why);list.appendChild(item)});const accuracy=reviewed?Math.round(correct/reviewed*100):0;const missed=Math.max(0,reviewed-correct);say("reviewSummary","FINAL RESULT · "+correct+"/80 correct · "+accuracy+"% accuracy · "+missed+" incorrect · "+reviewed+"/80 answers saved. "+(reviewed<80?"Some answers may not have saved; please check your connection.":"All answers and explanations are available below."))}
 $("newSetBtn").onclick=()=>{$("reviewCard").classList.add("hidden");$("quizCard").classList.add("hidden");say("status","Choose another set or repeat this one.")};
 $("forgotPasswordBtn").onclick=async()=>{
  const email=$("email").value.trim().toLowerCase(),btn=$("forgotPasswordBtn");
