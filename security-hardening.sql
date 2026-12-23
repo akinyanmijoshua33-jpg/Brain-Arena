@@ -45,3 +45,8 @@ REVOKE ALL ON FUNCTION public.connect_is_conversation_admin(uuid) FROM PUBLIC, a
 GRANT EXECUTE ON FUNCTION public.connect_is_conversation_admin(uuid) TO authenticated;
 REVOKE ALL ON FUNCTION public.connect_is_conversation_member(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.connect_is_conversation_member(uuid) TO authenticated;
+
+-- The public leaderboard is read-only. Future score writes must use a
+-- server-verified scoring RPC; never accept browser-supplied totals.
+REVOKE INSERT, UPDATE, DELETE ON TABLE public.brain_arena_leaderboard
+  FROM PUBLIC, anon, authenticated;
