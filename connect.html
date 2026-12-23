@@ -372,8 +372,9 @@ async function loadThreadPreviews(memberRows){
   const others=allMembers.filter(x=>x.conversation_id===t.id&&x.user_id!==currentUser.id);
   const otherNames=others.map(x=>people.find(p=>p.user_id===x.user_id)?.display_name).filter(Boolean);
   const displayTitle=t.conversation_type==="direct"?(otherNames[0]||t.displayTitle):(t.title||"Reading group");
-  return {...t,displayTitle,lastMessagePreview:preview,unreadCount:unread.get(t.id)||0};
+  return {...t,displayTitle,lastMessagePreview:preview,lastMessageAt:m?.created_at||t.created_at,unreadCount:unread.get(t.id)||0};
  });
+ threads.sort((a,b)=>new Date(b.lastMessageAt||b.created_at)-new Date(a.lastMessageAt||a.created_at));
  renderThreads();
 }
 async function resolveThreadTitles(){
