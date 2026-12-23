@@ -108,3 +108,4 @@ GRANT EXECUTE ON FUNCTION public.submit_academic_topic_answer(uuid,text) TO auth
 -- Attempts are written only by server-verified SECURITY DEFINER RPCs.
 REVOKE INSERT, UPDATE, DELETE ON public.question_attempts FROM PUBLIC,anon,authenticated;
 DROP POLICY IF EXISTS "students insert own attempts" ON public.question_attempts;
+REVOKE SELECT ON public.question_attempts FROM PUBLIC,anon;
