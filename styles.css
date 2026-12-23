@@ -37,3 +37,20 @@ button{transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
 /* Accessible, low-emphasis action used by Academic Centre account recovery. */
 .academic-text-button{display:inline-block;background:transparent!important;color:var(--ba-emerald,#24563f)!important;border:0!important;padding:7px 0!important;margin:5px 0!important;font-size:13px;font-weight:800;text-decoration:underline;text-underline-offset:3px}
 .academic-text-button:focus-visible{outline:3px solid #c9a45b;outline-offset:3px;border-radius:4px}
+
+/* Editorial study-note system: calm reading rhythm and clear hierarchy */
+.academic-topic-content{max-width:780px;padding:8px 20px 22px!important;color:#40382d!important;font-size:15px!important;line-height:1.82!important;letter-spacing:.005em}
+.academic-topic-content p{margin:0 0 15px;max-width:72ch}
+.academic-topic-content h3{position:relative;margin:24px 0 9px;padding:0 0 8px;border-bottom:1px solid #e9dfcd;color:#24563f;font-size:15px;line-height:1.4;font-weight:850;letter-spacing:.01em}
+.academic-topic-content h3:before{content:"";display:inline-block;width:5px;height:15px;margin:0 9px -2px 0;border-radius:4px;background:#c9a45b}
+.academic-topic-content .study-list{margin:4px 0 17px;padding-left:25px;color:#4b4033}
+.academic-topic-content .study-list li{padding:4px 0 4px 5px;line-height:1.7}
+.academic-topic-content .study-list li::marker{color:#9a773d;font-weight:800}
+.academic-topic-content .study-list ol{padding-left:22px}
+.academic-outcomes{margin:12px 14px 4px!important;padding:12px 14px;border-left:3px solid #c9a45b;border-radius:0 9px 9px 0;background:#f7f0e3;color:#65543d!important;line-height:1.65}
+.academic-topic summary{min-height:58px;gap:13px}
+.academic-topic summary strong{line-height:1.45}
+.academic-topic[open]{border-color:#d7c49e;box-shadow:0 7px 20px #3c2c1710}
+.academic-topic[open] summary{background:linear-gradient(90deg,#f8f3e8,#fffdf9)}
+.academic-topic[open] summary:after{content:"OPEN";margin-left:auto;color:#8c713d;font-size:9px;font-weight:900;letter-spacing:1px}
+@media(max-width:600px){.academic-topic-content{padding:5px 13px 18px!important;font-size:14px!important;line-height:1.78!important}.academic-topic-content h3{margin-top:20px;font-size:14px}.academic-topic-content p{margin-bottom:13px}.academic-outcomes{margin:10px 10px 4px!important}}
