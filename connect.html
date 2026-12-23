@@ -340,31 +340,50 @@ $("saveName").onclick=async()=>{
 function renderThreads(){
  const box=$("threads");box.replaceChildren();
  for(const t of threads){
-  const line=el("div","thread");const b=el("button","",t.displayTitle||t.title||"Direct message");b.appendChild(el("small","",t.conversation_type==="group"?"Reading group":"Direct message"));b.onclick=()=>openChat(t.id);
+  const line=el("div","thread");const b=el("button","thread-open");
+  const head=el("span","thread-head");head.append(el("strong","",t.displayTitle||t.title||"Direct message"));
+  if(t.unreadCount>0)head.append(el("span","thread-unread",String(t.unreadCount)));
+  b.append(head);
+  const preview=t.lastMessagePreview|| (t.conversation_type==="group"?"Reading group":"Tap to open conversation");
+  b.append(el("small","thread-preview",preview));
+  b.onclick=()=>openChat(t.id);
   line.append(b);box.append(line);
  }
  if(!threads.length)box.append(el("p","muted","No conversations yet. Message someone or create a reading group."));
  drawCommunities();
+}
+async function loadThreadPreviews(memberRows){
+ const ids=threads.map(t=>t.id);if(!ids.length)return;
+ const {data:recent,error}=await sb.from("connect_messages").select("conversation_id,sender_id,body,message_type,created_at,deleted_at").in("conversation_id",ids).order("created_at",{ascending:false}).limit(1000);
+ if(error){console.warn("Chat previews:",error.message);return}
+ const memberByConversation=new Map(memberRows.map(m=>[m.conversation_id,m]));
+ const latest=new Map(),unread=new Map();
+ for(const m of recent||[]){
+  if(!latest.has(m.conversation_id)&&!m.deleted_at)latest.set(m.conversation_id,m);
+  const membership=memberByConversation.get(m.conversation_id);
+  if(m.sender_id!==currentUser.id&&!m.deleted_at&&(!membership?.last_read_at||new Date(m.created_at)>new Date(membership.last_read_at))){
+   unread.set(m.conversation_id,(unread.get(m.conversation_id)||0)+1);
+  }
+ }
+ threads=threads.map(t=>{
+  const m=latest.get(t.id);
+  const preview=m?(m.deleted_at?"Message deleted":m.message_type==="voice"?"🎤 Voice message":m.body||"Media message"):(t.conversation_type==="group"?"Reading group":"No messages yet");
+  return {...t,lastMessagePreview:preview,unreadCount:unread.get(t.id)||0};
+ });
+ renderThreads();
 }
 async function loadThreads(){
  const {data:members,error}=await sb.from("connect_conversation_members").select("conversation_id,last_read_at,member_role").eq("user_id",currentUser.id).is("archived_at",null);
  if(error){$("threads").textContent=error.message;return}
  const ids=(members||[]).map(m=>m.conversation_id);threads=[];
  if(ids.length){
-  const [conversationsResult,membersResult]=await Promise.all([
-   sb.from("connect_conversations").select("id,title,conversation_type,description,created_at").in("id",ids).order("created_at",{ascending:false}),
-   sb.from("connect_conversation_members").select("conversation_id,user_id").in("conversation_id",ids)
-  ]);
-  const {data:rows,error:ce}=conversationsResult;
+  const {data:rows,error:ce}=await sb.from("connect_conversations").select("id,title,conversation_type,description,created_at").in("id",ids).order("created_at",{ascending:false});
   if(ce){$("threads").textContent=ce.message;return}
-  const allMembers=membersResult.data||[];
-  threads=(rows||[]).map(t=>{
-   const other=allMembers.filter(m=>m.conversation_id===t.id&&m.user_id!==currentUser.id);
-   const names=other.map(m=>people.find(p=>p.user_id===m.user_id)?.display_name).filter(Boolean);
-   return {...t,memberCount:allMembers.filter(m=>m.conversation_id===t.id).length,displayTitle:t.conversation_type==="direct"?(names[0]||"Direct message"):(t.title||"Reading group")};
-  });
- }
- renderThreads();
+  threads=(rows||[]).map(t=>({...t,memberCount:1,displayTitle:t.conversation_type==="direct"?"Direct message":(t.title||"Reading group"),lastMessagePreview:"Loading recent activity…",unreadCount:0}));
+  renderThreads();
+  // Preview and unread counts are deliberately non-blocking so the chat list appears first.
+  loadThreadPreviews(members||[]);
+ }else renderThreads();
 }
 async function openDirect(target,name){
  say("chatStatus","Opening conversation…");
