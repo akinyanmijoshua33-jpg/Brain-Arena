@@ -21,6 +21,14 @@ These are Brain Arena School Practice questions. They are **not official WAEC, J
 
 The Past Questions flow supports authenticated set starts, saved answer attempts, explicit final submission, scoring, and answer review. A completed set is scored from the number of correct answers out of 80. Static code and database checks do not replace real-device end-to-end testing with student and administrator accounts.
 
+## Student payment submission
+
+The home page includes a manual OPay payment-submission form. A student transfers the displayed amount, then submits their name, the email address of their confirmed Brain Arena account, transaction reference, payment date/time, and receipt. The form uploads the receipt to the private `payment-receipts` bucket under `public-submissions/`, then inserts a pending row into `payment_submissions`. Submitting a receipt does not approve Premium access; an administrator must review it.
+
+The live Supabase project has an INSERT-only RLS policy for this public submission path. It permits anonymous or authenticated visitors to create only pending submissions with no user ID, no review identity, and no Premium start/expiry timestamps. The receipt bucket is private, accepts JPG, PNG, WebP, and PDF files up to 5 MB, and has a separate admin-only read policy. The deployed `admin_review` Edge Function is active and JWT verification is enabled.
+
+The browser form limits receipt selection to those supported file types and checks the MIME type and 5 MB limit before upload. A rolled-back database test confirmed that the `anon` role can insert a pending payment submission under the policy without leaving a test row behind. This does not replace a real receipt upload and administrator approval test on a real device.
+
 ## Supabase configuration
 
 The site uses the project's public Supabase publishable key in the browser. **Never put a Supabase service-role or secret key in client-side files.**
