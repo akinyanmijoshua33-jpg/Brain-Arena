@@ -273,8 +273,8 @@ function showMessageMenu(m,b,x,y){
 
 async function updateReportStatus(reportId,nextStatus){
  if(!currentUser)return;
- if(!["open","reviewed","dismissed"].includes(nextStatus))return;
- const labels={open:"reopen",reviewed:"mark as reviewed",dismissed:"dismiss"};
+ if(!["open","resolved","dismissed"].includes(nextStatus))return;
+ const labels={open:"reopen",resolved:"mark as resolved",dismissed:"dismiss"};
  if(!confirm("Are you sure you want to "+labels[nextStatus]+" this report?"))return;
  const {error}=await sb.from("connect_reports").update({status:nextStatus}).eq("id",reportId);
  if(error){say("chatStatus","Could not update report: "+error.message,true);return}
@@ -297,7 +297,7 @@ async function loadReports(){
   const pill=el("span","report-status",status);heading.append(pill);
   row.append(heading,el("small","",new Date(r.created_at).toLocaleString()));
   const actions=el("div","report-actions");
-  if(status!=="reviewed"){const b=el("button","", "Mark reviewed");b.type="button";b.onclick=()=>updateReportStatus(r.id,"reviewed");actions.append(b)}
+  if(status!=="resolved"){const b=el("button","", "Resolve report");b.type="button";b.onclick=()=>updateReportStatus(r.id,"resolved");actions.append(b)}
   if(status!=="dismissed"){const b=el("button","secondary","Dismiss");b.type="button";b.onclick=()=>updateReportStatus(r.id,"dismissed");actions.append(b)}
   if(status!=="open"){const b=el("button","secondary","Reopen");b.type="button";b.onclick=()=>updateReportStatus(r.id,"open");actions.append(b)}
   row.append(actions);box.append(row);
