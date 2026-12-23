@@ -23,3 +23,25 @@ JOIN pg_namespace n ON n.oid=p.pronamespace
 WHERE n.nspname='public'
   AND p.proname IN ('brain_arena_monthly_practice_set','brain_arena_submit_score')
 ORDER BY p.proname;
+
+-- Additional legacy/trigger function lockdown.
+REVOKE ALL ON FUNCTION public.check_payment_status(text)
+  FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.connect_add_community_creator()
+  FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.connect_add_conversation_creator()
+  FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.connect_join_default_rooms()
+  FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.handle_new_connect_user()
+  FROM PUBLIC, anon, authenticated;
+
+-- Keep these auth.uid()-scoped helpers available to authenticated RLS policies.
+REVOKE ALL ON FUNCTION public.connect_is_community_admin(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.connect_is_community_admin(uuid) TO authenticated;
+REVOKE ALL ON FUNCTION public.connect_is_community_member(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.connect_is_community_member(uuid) TO authenticated;
+REVOKE ALL ON FUNCTION public.connect_is_conversation_admin(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.connect_is_conversation_admin(uuid) TO authenticated;
+REVOKE ALL ON FUNCTION public.connect_is_conversation_member(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.connect_is_conversation_member(uuid) TO authenticated;
