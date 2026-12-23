@@ -21,6 +21,14 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #31465b;bord
 #chatStatus{margin:0;padding:0 12px 5px;background:#101d2d;font-size:11px}.directory{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:5px}.directory label{display:flex;align-items:center;gap:8px;font-weight:500;margin:4px}.directory input{width:auto;margin:0}.hidden{display:none!important}.error{color:#ff9a91}.success{color:#6ee0b8}
 .header-menu{position:fixed;z-index:110;right:12px;top:68px;min-width:205px;padding:6px;background:#172638;border:1px solid #34495c;border-radius:13px;box-shadow:0 12px 32px #0009}.header-menu button{display:block;width:100%;text-align:left;background:transparent;color:#edf4f6;padding:10px 11px;border-radius:8px;font-size:13px}.header-menu button:hover{background:#263b50}.header-menu small{display:block;color:#93a5b2;font-size:10px;margin:2px 0 0 24px}.admin-report{position:fixed;z-index:105;top:126px;right:12px;width:min(350px,calc(100vw - 24px));max-height:62vh;overflow:auto;padding:12px;border:1px solid #34495c;border-radius:15px;background:#101d2d;box-shadow:0 16px 42px #000b}.report-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.report-head h2{font-size:14px;margin:0}.report-head small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.report-head button{width:30px;height:30px;padding:0;border-radius:50%;font-size:18px}.admin-report #refreshReports{margin-top:10px;font-size:11px;padding:7px 10px}.admin-report h2{font-size:13px;margin:0}.report-row{padding:9px 0;border-top:1px solid #23364a;font-size:12px}.report-row small{display:block;color:var(--muted);margin:3px 0 7px}.report-actions{display:flex;gap:5px;flex-wrap:wrap}.report-actions button{font-size:10px;padding:5px 8px;border-radius:7px}.report-actions button.secondary{background:#26394c;color:#dce8e7}.report-status{display:inline-block;border:1px solid #536b5c;border-radius:20px;padding:2px 7px;font-size:9px;color:#d9e8c9;margin-left:5px}
 @media(max-width:760px){main{padding:8px 8px calc(86px + env(safe-area-inset-bottom))}.layout{grid-template-columns:1fr;gap:8px}.list{max-height:190px}.chat-card{height:calc(100dvh - 92px);min-height:440px;border-radius:15px}.card{padding:11px}.chat-head{padding:10px 12px}.bubble{max-width:88%}.send{padding-bottom:calc(8px + env(safe-area-inset-bottom))}}
+/* WhatsApp-inspired compact composer */
+.send{display:flex;align-items:flex-end;gap:6px;padding:8px 9px calc(8px + env(safe-area-inset-bottom));background:#101d2d;border-top:1px solid #26384b;position:sticky;bottom:0;z-index:5}
+.send .composer-tool{width:39px;height:42px;flex:0 0 39px;padding:0;border-radius:50%;background:transparent;color:#aebdc8;font-size:23px;font-weight:500}
+.send textarea{flex:1;min-width:0;min-height:42px;max-height:112px;resize:none;margin:0;border-radius:22px;padding:11px 14px;background:#1b2b3d;border:1px solid #2a4054;color:#f3f7f7;line-height:20px;overflow-y:auto}
+.send textarea::placeholder{color:#91a1ae}.send textarea:focus{border-color:#547c70;box-shadow:0 0 0 2px #20c99718}
+.send .send-action,.send .mic{width:42px;height:42px;flex:0 0 42px;border-radius:50%;padding:0;display:grid;place-items:center;font-size:18px;background:#20c997;color:#06251f;box-shadow:0 2px 7px #0003}
+.send .mic{background:#263b4d;color:#e4f0f1}.send .recording{background:#d94c57;color:white;animation:pulse 1s infinite}
+@media(max-width:760px){.send{gap:5px;padding:7px 7px calc(7px + env(safe-area-inset-bottom))}.send .composer-tool{width:34px;flex-basis:34px}.send .send-action,.send .mic{width:40px;height:40px;flex-basis:40px}.send textarea{min-height:40px;padding:10px 13px}}
 </style>
 </head>
 <body>
@@ -56,7 +64,7 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #31465b;bord
 <div class="card chat-card">
 <div class="chat-head"><div><h2 id="chatTitle" style="margin:0">Choose a conversation</h2><small id="chatMeta" class="muted">Your messages appear here.</small></div><button id="addMember" class="alt hidden">Add people</button></div>
 <div id="pinnedStrip" class="pinned-strip" aria-label="Pinned messages"></div><div id="messages" aria-live="polite"><p class="muted">Open a direct message or group to begin.</p></div>
-<div id="replyPreview" class="replying hidden"></div><form id="sendForm" class="send hidden"><textarea id="messageText" maxlength="4000" placeholder="Message" required></textarea><button id="sendBtn" title="Send message">➤</button><button type="button" id="voiceBtn" class="mic" title="Record voice message">🎙</button></form>
+<div id="replyPreview" class="replying hidden"></div><form id="sendForm" class="send hidden" aria-label="Message composer"><button type="button" id="emojiBtn" class="composer-tool" title="Insert emoji" aria-label="Insert emoji">☺</button><textarea id="messageText" maxlength="4000" placeholder="Message" aria-label="Type a message" required></textarea><button id="sendBtn" class="send-action" title="Send message" aria-label="Send message">➤</button><button type="button" id="voiceBtn" class="mic" title="Record voice message" aria-label="Record voice message">🎙</button></form>
 <p id="chatStatus" role="status"></p>
 </div>
 <div class="card"><h2>Leaderboard</h2><p class="muted">Points are shown without rank badges.</p><div id="leaderboard" class="list"></div></div>
@@ -128,6 +136,7 @@ function drawLeaderboard(){
  if(!people.length)box.append(el("p","muted","No leaderboard profiles yet."));
 }
 $("searchPeople").oninput=drawPeople;
+$("emojiBtn").onclick=()=>{const field=$("messageText");const start=field.selectionStart??field.value.length;const end=field.selectionEnd??start;field.setRangeText("🙂",start,end,"end");field.focus();field.dispatchEvent(new Event("input",{bubbles:true}))};
 $("saveName").onclick=async()=>{
  const name=$("displayName").value.trim();$("saveName").disabled=true;
  const {error}=await sb.rpc("connect_set_my_display_name",{p_display_name:name});
@@ -216,7 +225,7 @@ function drawMessages(rows){
   if(m.forwarded_from)b.append(el("small","", "Forwarded"));
   b.append(el("div","",m.deleted_at?"Message deleted":m.body));
   const read=m.sender_id===currentUser.id&&activeMembers.some(x=>x.user_id!==currentUser.id&&x.last_read_at&&new Date(x.last_read_at)>=new Date(m.created_at));
-  if(m.media_path&&m.message_type==="voice"){const a=document.createElement("audio");a.controls=true;a.preload="none";sb.storage.from("connect-media").createSignedUrl(m.media_path,3600).then(({data})=>{if(data?.signedUrl)a.src=data.signedUrl});b.append(a)}
+  if(!m.deleted_at&&m.media_path&&m.message_type==="voice"){const a=document.createElement("audio");a.controls=true;a.preload="none";sb.storage.from("connect-media").createSignedUrl(m.media_path,3600).then(({data})=>{if(data?.signedUrl)a.src=data.signedUrl});b.append(a)}
   b.append(el("small","",fmt(m.created_at)+(m.edited_at?" · edited":"")+(read?" · ✓✓":"")));
   box.append(b);
  });
