@@ -35,6 +35,9 @@ BEGIN
   IF v_user_id IS NULL THEN
     RAISE EXCEPTION USING errcode = '28000', message = 'Sign in before submitting an answer.';
   END IF;
+  IF NOT public.connect_is_verified_unrestricted_student() THEN
+    RAISE EXCEPTION USING errcode = '42501', message = 'Verified, unrestricted student access is required.';
+  END IF;
 
   v_selected := upper(btrim(coalesce(p_selected_option,'')));
   IF v_selected NOT IN ('A','B','C','D') THEN
