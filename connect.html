@@ -218,6 +218,7 @@ async function refreshPinnedMessages(){
  box.classList.toggle("active",box.childElementCount>0);
 }
 function drawMessages(rows,forceBottom=false){
+ const messageById=new Map(rows.map(x=>[x.id,x]));
  const box=$("messages");const wasNearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<100;box.replaceChildren();
  rows.forEach(m=>{
   const b=el("div","bubble"+(m.sender_id===currentUser.id?" mine":""));
