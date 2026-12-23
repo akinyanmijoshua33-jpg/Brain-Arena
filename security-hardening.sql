@@ -36,6 +36,11 @@ REVOKE ALL ON FUNCTION public.connect_join_default_rooms()
 REVOKE ALL ON FUNCTION public.handle_new_connect_user()
   FROM PUBLIC, anon, authenticated;
 
+-- Trigger functions execute through their attached triggers; clients do not
+-- need direct EXECUTE permission.
+REVOKE ALL ON FUNCTION public.connect_set_message_edited_at()
+  FROM PUBLIC, anon, authenticated;
+
 -- Keep these auth.uid()-scoped helpers available to authenticated RLS policies.
 REVOKE ALL ON FUNCTION public.connect_is_community_admin(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.connect_is_community_admin(uuid) TO authenticated;
