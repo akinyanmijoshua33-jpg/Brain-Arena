@@ -185,7 +185,7 @@ async function openChat(id){
  $("sendForm").classList.remove("hidden");
  const {data:msgs,error}=await sb.from("connect_messages").select("id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,media_name,media_mime,reply_to,forwarded_from").eq("conversation_id",id).not("id","in","(00000000-0000-0000-0000-000000000000)").order("created_at",{ascending:true}).limit(300);
  if(error){say("chatStatus",error.message,true);return}
- const {data:hiddenRows}=await sb.from("connect_message_hidden").select("message_id").eq("user_id",currentUser.id);const hiddenIds=new Set((hiddenRows||[]).map(x=>x.message_id));drawMessages((msgs||[]).filter(x=>!hiddenIds.has(x.id)));
+ const {data:hiddenRows}=await sb.from("connect_message_hidden").select("message_id").eq("user_id",currentUser.id);const hiddenIds=new Set((hiddenRows||[]).map(x=>x.message_id));drawMessages((msgs||[]).filter(x=>!hiddenIds.has(x.id)),true);
  await sb.from("connect_conversation_members").update({last_read_at:new Date().toISOString()}).eq("conversation_id",id).eq("user_id",currentUser.id);
  const {data:latestMembers}=await sb.from("connect_conversation_members").select("user_id,last_read_at,member_role").eq("conversation_id",id);
  activeMembers=latestMembers||[];
@@ -215,8 +215,8 @@ async function refreshPinnedMessages(){
  });
  box.classList.toggle("active",box.childElementCount>0);
 }
-function drawMessages(rows){
- const box=$("messages");box.replaceChildren();
+function drawMessages(rows,forceBottom=false){
+ const box=$("messages");const wasNearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<100;box.replaceChildren();
  rows.forEach(m=>{
   const b=el("div","bubble"+(m.sender_id===currentUser.id?" mine":""));
   b.dataset.messageId=m.id;
@@ -232,7 +232,7 @@ function drawMessages(rows){
   box.append(b);
  });
  if(!rows.length)box.append(el("p","muted","No messages yet. Start the conversation."));
- box.scrollTop=box.scrollHeight;
+ if(forceBottom||wasNearBottom)box.scrollTop=box.scrollHeight;
 }
 $("sendForm").onsubmit=async e=>{
  e.preventDefault();if(!activeId)return;const body=$("messageText").value.trim();if(!body)return;
