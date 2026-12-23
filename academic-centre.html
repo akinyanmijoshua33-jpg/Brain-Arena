@@ -13,7 +13,7 @@
 <body class="academic-page">
 <header class="academic-header">
  <a class="academic-brand" href="index.html"><b>BA</b><span><strong>Brain Arena</strong><small>ACADEMIC CENTRE</small></span></a>
- <nav class="academic-main-nav" style="display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap"><a class="academic-back" href="index.html">Home</a><a class="academic-back" href="past-questions.html">Exam Practice</a><a class="academic-back" href="connect.html">Connect</a><a class="academic-back" href="index.html?open=admin">Admin</a> <button id="logoutBtn" class="academic-logout hidden" type="button">Sign out</button></nav>
+ <nav class="academic-main-nav" style="display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap"><a class="academic-back" href="index.html">Home</a><a class="academic-back" href="past-questions.html">Exam Practice</a><a class="academic-back" href="connect.html">Connect</a><a class="academic-back" href="admin.html">Admin</a> <button id="logoutBtn" class="academic-logout hidden" type="button">Sign out</button></nav>
 </header>
 <main class="academic-main">
  <section class="academic-hero">
@@ -187,11 +187,21 @@ function renderStudyNotes(container,raw){
  if(!container.childElementCount){const p=document.createElement("p");p.textContent="Study notes for this topic are being prepared.";container.appendChild(p)}
 }
 async function loadTopics(subject){
- const box=$("topicsList");if(!subject){box.innerHTML='<p class="academic-muted">Choose a subject to see its topics.</p>';return;}
- box.innerHTML='<p class="academic-muted">Loading topics…</p>';
+ const box=$("topicsList");
+ if(!subject){box.innerHTML='<p class="academic-muted">Choose a subject to see its topics.</p>';return;}
+ box.innerHTML='<p class="academic-muted">Loading topics and available difficulty levels…</p>';
  const result=await sb.from("syllabus_topics").select("id,topic_number,topic_title,learning_outcomes,topic_content").eq("class_level",currentClass()).eq("term",currentTerm()).eq("subject_name",subject).eq("is_published",true).order("topic_number");
  if(result.error){box.textContent="Could not load topics: "+result.error.message;return;}
- box.innerHTML="";if(!result.data||!result.data.length){box.textContent="No published topics were found for this subject.";return;}
+ box.innerHTML="";
+ if(!result.data||!result.data.length){box.textContent="No published topics were found for this subject.";return;}
+ const ids=result.data.map(topic=>topic.id);
+ const availabilityResult=await sb.from("academic_topic_difficulty_counts").select("topic_id,difficulty,question_count").in("topic_id",ids);
+ if(availabilityResult.error){box.textContent="Could not check question availability: "+availabilityResult.error.message;return;}
+ const availableByTopic=new Map();
+ (availabilityResult.data||[]).forEach(row=>{
+  if(!availableByTopic.has(row.topic_id))availableByTopic.set(row.topic_id,[]);
+  availableByTopic.get(row.topic_id).push(row);
+ });
  result.data.forEach(topic=>{
   const details=document.createElement("details");details.className="academic-topic";
   const summary=document.createElement("summary"),number=document.createElement("span"),title=document.createElement("strong");
@@ -202,10 +212,22 @@ async function loadTopics(subject){
   const practice=document.createElement("div");practice.className="topic-practice";
   const practiceTop=document.createElement("div");practiceTop.className="topic-practice-top";
   const practiceTitle=document.createElement("strong");practiceTitle.textContent="Check your understanding";
-  const difficulty=document.createElement("select");difficulty.className="topic-difficulty";difficulty.setAttribute("aria-label","Practice difficulty");
-  ["All difficulties","Foundation","Intermediate","Advanced"].forEach((level,i)=>{const op=document.createElement("option");op.value=i===0?"":level;op.textContent=level;difficulty.appendChild(op);});
-  const practiceBtn=document.createElement("button");practiceBtn.type="button";practiceBtn.className="academic-primary topic-practice-btn";practiceBtn.textContent="Practise this topic →";
+  const difficulty=document.createElement("select");difficulty.className="topic-difficulty";difficulty.setAttribute("aria-label","Available practice difficulty");
+  const rows=availableByTopic.get(topic.id)||[];
+  const total=rows.reduce((sum,row)=>sum+Number(row.question_count||0),0);
+  if(total>0){
+   const all=document.createElement("option");all.value="";all.textContent="All available difficulties";difficulty.appendChild(all);
+   ["Foundation","Intermediate","Advanced"].forEach(level=>{
+    const row=rows.find(item=>item.difficulty===level);
+    if(!row||Number(row.question_count)<1)return;
+    const option=document.createElement("option");option.value=level;option.textContent=level+" ("+row.question_count+")";difficulty.appendChild(option);
+   });
+  }else{
+   const option=document.createElement("option");option.value="";option.textContent="Questions being prepared";difficulty.appendChild(option);
+  }
+  const practiceBtn=document.createElement("button");practiceBtn.type="button";practiceBtn.className="academic-primary topic-practice-btn";practiceBtn.textContent="Practise this topic →";practiceBtn.disabled=total===0;
   const quizArea=document.createElement("div");quizArea.className="topic-quiz hidden";
+  if(total===0)quizArea.textContent="There are no published questions for this topic yet. Check back after the question set is reviewed.";
   practiceTop.append(practiceTitle,difficulty);practice.append(practiceTop,practiceBtn,quizArea);details.appendChild(practice);
   practiceBtn.onclick=()=>loadTopicPractice(topic.id,quizArea,difficulty.value,practiceBtn);
   box.appendChild(details);
