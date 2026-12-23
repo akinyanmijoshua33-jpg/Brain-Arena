@@ -262,10 +262,34 @@ $("publishStatusBtn").onclick=async()=>{if(!currentUser)return;const btn=$("publ
  const {error}=await sb.from("connect_statuses").insert({user_id:currentUser.id,body:body||null,media_path:path,media_type:type});if(error){if(path)await sb.storage.from("connect-status").remove([path]);throw error}
  $("statusComposer").classList.add("hidden");await loadStatuses();}catch(err){$("statusComposerMessage").textContent=err.message||"Could not share status.";btn.disabled=false}};
 function openStatusGroup(uid){const group=statusGroups.find(g=>g.user_id===uid);if(!group?.items.length)return;activeStatusGroup=group;activeStatusIndex=0;showCurrentStatus()}
-async function showCurrentStatus(){if(!activeStatusGroup)return;const s=activeStatusGroup.items[activeStatusIndex];$("statusViewerName").textContent=statusOwnerName(s.user_id);$("statusViewerAvatar").textContent=statusInitials(statusOwnerName(s.user_id));$("statusViewerTime").textContent=statusTime(s.created_at);$("statusViewerCaption").textContent=s.body||"";const content=$("statusViewerContent");content.replaceChildren();if(s.media_path){const url=await statusMediaUrl(s.media_path);if(url){const m=document.createElement(s.media_type==="video"?"video":"img");m.src=url;m.alt="Status";if(m.tagName==="VIDEO"){m.controls=true;m.autoplay=true;m.playsInline=true}content.append(m)}else content.append(el("div","status-text-art","Media unavailable"))}else content.append(el("div","status-text-art",s.body||""));const own=s.user_id===currentUser.id;$("statusOwnerActions").classList.toggle("hidden",!own);$("statusViewerActions").classList.toggle("hidden",own);$("statusViewCount").textContent="Loading views…";$("statusLikeBtn").classList.remove("liked");$("statusLikeBtn").textContent="♡ Like";$("statusViewer").classList.remove("hidden");if(!own){await sb.from("connect_status_views").upsert({status_id:s.id,viewer_id:currentUser.id},{onConflict:"status_id,viewer_id"});const {data:like}=await sb.from("connect_status_likes").select("status_id").eq("status_id",s.id).eq("user_id",currentUser.id).maybeSingle();if(like){$("statusLikeBtn").classList.add("liked");$("statusLikeBtn").textContent="♥ Liked"}}
- if(own){const {count}=await sb.from("connect_status_views").select("viewer_id",{count:"exact",head:true}).eq("status_id",s.id);$("statusViewCount").textContent=(count||0)+" views"}
+async function showCurrentStatus(){
+ if(!activeStatusGroup)return;
+ const s=activeStatusGroup.items[activeStatusIndex],own=s.user_id===currentUser.id;
+ $("statusViewerName").textContent=statusOwnerName(s.user_id);$("statusViewerAvatar").textContent=statusInitials(statusOwnerName(s.user_id));$("statusViewerTime").textContent=statusTime(s.created_at);$("statusViewerCaption").textContent=s.body||"";
+ const content=$("statusViewerContent");content.replaceChildren();
+ if(s.media_path){const url=await statusMediaUrl(s.media_path);if(url){const m=document.createElement(s.media_type==="video"?"video":"img");m.src=url;m.alt="Status";if(m.tagName==="VIDEO"){m.controls=true;m.autoplay=true;m.playsInline=true}content.append(m)}else content.append(el("div","status-text-art","Media unavailable"))}else content.append(el("div","status-text-art",s.body||""));
+ $("statusOwnerActions").classList.toggle("hidden",!own);$("statusViewerActions").classList.toggle("hidden",own);$("statusViewCount").textContent="Loading views…";
+ const likeBtn=$("statusLikeBtn"),reshareBtn=$("statusReshareBtn");likeBtn.disabled=true;reshareBtn.disabled=true;likeBtn.classList.remove("liked");likeBtn.textContent="♡ Like";reshareBtn.textContent="↗ Reshare";reshareBtn.classList.remove("liked");$("statusViewer").classList.remove("hidden");
+ if(!own){
+  const [likeState,reshareState,likes,reshares]=await Promise.all([
+   sb.from("connect_status_likes").select("status_id").eq("status_id",s.id).eq("user_id",currentUser.id).maybeSingle(),
+   sb.from("connect_status_reshares").select("status_id").eq("status_id",s.id).eq("user_id",currentUser.id).maybeSingle(),
+   sb.from("connect_status_likes").select("user_id",{count:"exact",head:true}).eq("status_id",s.id),
+   sb.from("connect_status_reshares").select("user_id",{count:"exact",head:true}).eq("status_id",s.id)
+  ]);
+  if(likeState.data){likeBtn.classList.add("liked");likeBtn.textContent="♥ Liked · "+(likes.count||0)}else likeBtn.textContent="♡ Like · "+(likes.count||0);
+  if(reshareState.data){reshareBtn.classList.add("liked");reshareBtn.textContent="✓ Reshared · "+(reshares.count||0);reshareBtn.disabled=true}else reshareBtn.textContent="↗ Reshare · "+(reshares.count||0);
+  likeBtn.disabled=false;
+  const {error:viewError}=await sb.from("connect_status_views").upsert({status_id:s.id,viewer_id:currentUser.id},{onConflict:"status_id,viewer_id"});
+  if(viewError)console.warn("Status view could not be recorded:",viewError.message);
+ }else{
+  const {count}=await sb.from("connect_status_views").select("viewer_id",{count:"exact",head:true}).eq("status_id",s.id);
+  $("statusViewCount").textContent=(count||0)+" views";
+ }
+ $("statusViewerMore").classList.toggle("hidden",!own);
 }
 $("closeStatusViewer").onclick=()=>$("statusViewer").classList.add("hidden");
+$("statusViewerMore").onclick=async()=>{const s=activeStatusGroup?.items[activeStatusIndex];if(!s||s.user_id!==currentUser.id)return;if(!confirm("Delete this status? This cannot be undone."))return;const {error}=await sb.from("connect_statuses").delete().eq("id",s.id).eq("user_id",currentUser.id);if(error){alert(error.message);return}if(s.media_path)await sb.storage.from("connect-status").remove([s.media_path]);$("statusViewer").classList.add("hidden");activeStatusGroup=null;await loadStatuses()};
 $("statusPrevious").onclick=()=>{if(!activeStatusGroup)return;activeStatusIndex=(activeStatusIndex-1+activeStatusGroup.items.length)%activeStatusGroup.items.length;showCurrentStatus()};
 $("statusNext").onclick=()=>{if(!activeStatusGroup)return;activeStatusIndex=(activeStatusIndex+1)%activeStatusGroup.items.length;showCurrentStatus()};
 $("statusLikeBtn").onclick=async()=>{const s=activeStatusGroup?.items[activeStatusIndex];if(!s)return;const {data:existing}=await sb.from("connect_status_likes").select("status_id").eq("status_id",s.id).eq("user_id",currentUser.id).maybeSingle();let error;if(existing){({error}=await sb.from("connect_status_likes").delete().eq("status_id",s.id).eq("user_id",currentUser.id));$("statusLikeBtn").classList.remove("liked");$("statusLikeBtn").textContent="♡ Like"}else{({error}=await sb.from("connect_status_likes").insert({status_id:s.id,user_id:currentUser.id}));if(!error){$("statusLikeBtn").classList.add("liked");$("statusLikeBtn").textContent="♥ Liked"}}if(error)alert(error.message)};
