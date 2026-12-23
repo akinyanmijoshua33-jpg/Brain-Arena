@@ -54,6 +54,31 @@ header{background:#12251b;border-bottom:1px solid #34483a}header .avatar{backgro
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #dfc477;outline-offset:2px}
 @media(max-width:760px){.chat-card{height:calc(100dvh - 94px);min-height:420px;border-radius:14px}.chat-head{min-height:54px;padding:9px 11px}#messages{padding:11px 9px}.bubble{max-width:88%;font-size:12px;padding:8px 10px}.bubble audio{max-width:210px}.message-menu{min-width:204px;max-width:230px}.message-menu button{font-size:11px;padding:7px}}
 @media(prefers-reduced-motion:reduce){.reply-quote,.send .mic,.send .send-action{transition:none!important}.bubble{scroll-behavior:auto}}
+
+/* Connect spaces and directory refinement */
+.layout>.card:first-child{background:linear-gradient(155deg,#192b20,#17271e);border-color:#3a503d}
+.directory{border-color:#3b5140;background:#132219;scrollbar-width:thin;scrollbar-color:#627650 transparent}
+.directory label{padding:7px 6px;border-radius:8px;line-height:1.35}
+.directory label:has(input:checked){background:#263c2a;color:#f0dfae}
+.person,.thread{min-height:49px;padding:10px 8px;border-radius:9px;transition:background .15s ease}
+.person:hover,.thread:hover{background:#22382a}
+.person strong,.thread strong{font-size:12px;line-height:1.4}
+.person small,.thread small{line-height:1.45}
+#leaderboard .person{padding:11px 9px;border:1px solid #304638;margin:5px 0;background:#1b2d22}
+#leaderboard .person:first-child{border-color:#8b7544;background:linear-gradient(110deg,#263829,#1b2d22)}
+#communityThreads .thread{border:1px solid #304638;background:#1a2b20;margin:7px 0;padding:9px 10px}
+#communityThreads .thread button{padding:5px 4px}
+#statusPanel .tab-empty{border:1px dashed #536447;background:linear-gradient(145deg,#192b20,#14231b);border-radius:15px}
+#statusPanel .tab-empty strong{color:#e4c77e}
+.top-tabs button{transition:color .15s ease,background .15s ease}
+@media(max-width:760px){
+ .layout>.card:first-child{margin-bottom:8px}
+ .directory{max-height:180px}
+ #leaderboard .person{min-height:46px}
+ #communityThreads .thread{margin:5px 0}
+}
+@media(prefers-reduced-motion:reduce){.person,.thread,.top-tabs button{transition:none}}
+
 </style>
 </head>
 <body>
