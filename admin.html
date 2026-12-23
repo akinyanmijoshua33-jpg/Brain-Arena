@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#172b22"><title>Brain Arena Admin</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--bg:#101c17;--panel:#1b2b23;--line:#35483b;--gold:#d7b66a;--cream:#f5f1e8;--muted:#b5c0b6;--green:#254b38;--red:#a94f4f}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0,#284532 0,transparent 35%),var(--bg);color:var(--cream);font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px max(18px,calc((100% - 1100px)/2));border-bottom:1px solid var(--line);background:#101c17e8;position:sticky;top:0;z-index:3}
+.brand{display:flex;align-items:center;gap:10px;color:var(--cream);text-decoration:none;font-weight:800}.mark{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:var(--gold);color:#17251c;font-weight:900}
+a,button{cursor:pointer}a{color:var(--gold)}button{border:0;border-radius:11px;padding:11px 16px;background:var(--gold);color:#18251c;font-weight:750}button:disabled{opacity:.55;cursor:wait}.secondary{background:#2b4033;color:var(--cream);border:1px solid #506554}.danger{background:#6d3434;color:#fff}.wrap{max-width:1100px;margin:28px auto;padding:0 18px}.eyebrow{color:var(--gold);font-size:11px;letter-spacing:.16em;font-weight:800}.panel{background:#1b2b23eF;border:1px solid var(--line);border-radius:18px;padding:20px;margin:16px 0;box-shadow:0 14px 40px #0002}.narrow{max-width:440px;margin:40px auto}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.stat{padding:14px;border:1px solid var(--line);border-radius:13px;background:#14231b}.stat b{display:block;font-size:27px;color:var(--gold)}label{display:block;margin:12px 0;color:var(--muted)}input,select,textarea{width:100%;padding:12px;margin-top:6px;border:1px solid #526454;border-radius:10px;background:#101c17;color:var(--cream);font:inherit}h1,h2,h3{line-height:1.2}h1{font-size:clamp(30px,6vw,48px);margin:8px 0}h2{font-size:22px}p,.muted{color:var(--muted)}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{margin:0}.submission{border:1px solid var(--line);border-radius:14px;padding:15px;margin:12px 0;background:#14231b}.submission h3{margin:0 0 6px}.pill{display:inline-block;padding:4px 9px;border-radius:99px;background:#2c4335;color:var(--gold);font-size:12px}.pending{border-color:#9a7d3d}.approved{border-color:#3e7958}.rejected{border-color:#834444}.feedback{min-height:22px;color:var(--gold)}.hidden{display:none!important}.error{color:#ff9c9c}.success{color:#9cdbad}.quality-item{padding:10px 0;border-bottom:1px solid var(--line)}.quality-item:last-child{border:0}.empty{padding:20px;border:1px dashed var(--line);border-radius:12px;text-align:center}.top-note{font-size:13px}.filter{max-width:230px}@media(max-width:650px){.grid{grid-template-columns:1fr}.wrap{margin:18px auto}header{padding:12px 16px}.row button{flex:1}}
+</style></head>
+<body>
+<header><a class="brand" href="index.html"><span class="mark">BA</span><span>Brain Arena <small style="display:block;color:var(--muted);font-size:10px;letter-spacing:.12em">ADMINISTRATION</small></span></a><div class="row"><a href="index.html">Home</a><button class="secondary" id="logout" type="button">Sign out</button></div></header>
+<main class="wrap">
+<section id="loginPanel" class="panel narrow">
+<div class="eyebrow">SECURE ADMIN ACCESS</div><h1>Admin dashboard</h1><p>Sign in with the administrator account to review Premium purchase submissions and question-quality flags.</p>
+<form id="loginForm"><label>Admin email<input id="email" type="email" autocomplete="username" required></label><label>Password<input id="password" type="password" autocomplete="current-password" required></label><button id="loginButton" type="submit">Sign in securely</button><p id="loginMessage" role="status"></p></form>
+</section>
+<section id="dashboard" class="hidden">
+<div class="eyebrow">MANAGEMENT OVERVIEW</div><h1>Admin dashboard</h1><p id="welcome" class="muted"></p>
+<div class="grid"><div class="stat"><span class="muted">Pending review</span><b id="pendingCount">—</b></div><div class="stat"><span class="muted">Approved</span><b id="approvedCount">—</b></div><div class="stat"><span class="muted">Rejected</span><b id="rejectedCount">—</b></div></div>
+<section class="panel"><div class="row" style="justify-content:space-between"><div><div class="eyebrow">PREMIUM ACCESS</div><h2>Purchase submissions</h2></div><div class="row"><select id="statusFilter" class="filter" aria-label="Filter submissions"><option value="pending">Pending first</option><option value="all">All submissions</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select><button id="refresh" class="secondary" type="button">Refresh</button></div></div><p class="top-note">Only submissions completed with a receipt are recorded here. A transfer that has not been submitted through the payment form will not appear yet.</p><div id="submissions"><div class="empty">Loading purchase submissions…</div></div></section>
+<section class="panel"><div class="eyebrow">CONTENT QUALITY</div><h2>Question review queue</h2><p class="top-note">This queue highlights short stems or explanations for human review. Short wording can still be valid in definitions and formula questions, so these are review suggestions, not automatic deletions.</p><div id="qualitySummary" class="muted">Loading quality flags…</div><div id="qualityQueue"></div></section>
+</section>
+</main>
+<script>
+const SUPABASE_URL="https://wgticiijleeurkhoztlf.supabase.co";
+const SUPABASE_KEY="sb_publishable_upur5uILYLF32ymOFf18Xg_mAQ1Byhc";
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+function message(id,text,error=false){$(id).textContent=text||"";$(id).className=error?"error":"success";}
+async function checkAdmin(){
+ const {data:{session},error}=await sb.auth.getSession();
+ if(error)throw error;
+ if(!session){$("loginPanel").classList.remove("hidden");$("dashboard").classList.add("hidden");return false;}
+ const check=await sb.rpc("is_admin");
+ if(check.error)throw check.error;
+ if(check.data!==true){await sb.auth.signOut();$("loginPanel").classList.remove("hidden");$("dashboard").classList.add("hidden");message("loginMessage","This account does not have administrator permission.",true);return false;}
+ $("loginPanel").classList.add("hidden");$("dashboard").classList.remove("hidden");$("welcome").textContent="Signed in as "+(session.user.email||"administrator")+".";
+ await refreshDashboard();return true;
+}
+async function refreshDashboard(){await Promise.all([loadSubmissions(),loadQualityQueue()]);}
+function node(tag,text,className){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(className)el.className=className;return el;}
+async function loadSubmissions(){
+ const box=$("submissions");box.replaceChildren(node("div","Loading purchase submissions…","empty"));
+ const {data,error}=await sb.from("payment_submissions").select("id,student_name,student_email,payment_reference,payment_date,payment_time,note,status,created_at,receipt_path,tracking_code").order("created_at",{ascending:false}).limit(200);
+ if(error){box.replaceChildren(node("p","Could not load submissions: "+error.message,"error"));return;}
+ const rows=data||[];
+ $("pendingCount").textContent=rows.filter(x=>x.status==="pending").length;
+ $("approvedCount").textContent=rows.filter(x=>x.status==="approved").length;
+ $("rejectedCount").textContent=rows.filter(x=>x.status==="rejected").length;
+ const filter=$("statusFilter").value;
+ const visible=rows.filter(x=>filter==="all"||(filter==="pending"?x.status==="pending":x.status===filter));
+ box.replaceChildren();
+ if(!visible.length){box.appendChild(node("div",filter==="pending"?"No pending purchase submissions right now.":"No submissions match this filter.","empty"));return;}
+ visible.forEach(s=>{
+  const card=node("article",undefined,"submission "+(s.status||""));
+  card.appendChild(node("h3",s.student_name||"Student submission"));
+  card.appendChild(node("p",(s.student_email||"Email not supplied")+" · "+(s.status||"Unknown status"),"muted"));
+  card.appendChild(node("p","Reference: "+(s.payment_reference||"—")));
+  card.appendChild(node("p","Payment date: "+(s.payment_date||"—")+(s.payment_time?" · "+s.payment_time:"")));
+  card.appendChild(node("p","Submitted: "+(s.created_at?new Date(s.created_at).toLocaleString():"—")));
+  if(s.tracking_code)card.appendChild(node("p","Tracking code: "+s.tracking_code));
+  if(s.note)card.appendChild(node("p","Student note: "+s.note));
+  const actions=node("div",undefined,"row");
+  const receipt=node("button","View receipt","secondary");receipt.type="button";receipt.onclick=async()=>{
+   if(!s.receipt_path){card.querySelector(".feedback").textContent="No receipt file is attached.";return;}
+   receipt.disabled=true;try{const result=await sb.storage.from("payment-receipts").createSignedUrl(s.receipt_path,300);if(result.error)throw result.error;window.open(result.data.signedUrl,"_blank","noopener,noreferrer");}catch(err){card.querySelector(".feedback").textContent="Receipt unavailable: "+err.message;}finally{receipt.disabled=false;}
+  };actions.appendChild(receipt);
+  if(s.status==="pending"){
+   for(const [label,decision,cls] of [["Approve 30 days","approve",""],["Reject","reject","danger"]]){
+    const btn=node("button",label,cls);btn.type="button";btn.onclick=async()=>{
+     btn.disabled=true;card.querySelector(".feedback").textContent="Saving review…";
+     try{const result=await sb.functions.invoke("admin_review",{body:{submission_id:s.id,decision}});if(result.error)throw result.error;card.querySelector(".feedback").textContent="Review saved.";await loadSubmissions();}
+     catch(err){card.querySelector(".feedback").textContent="Review failed: "+(err.message||"Unknown error");btn.disabled=false;}
+    };actions.appendChild(btn);
+   }
+  }
+  card.appendChild(actions);card.appendChild(node("p","","feedback"));box.appendChild(card);
+ });
+}
+async function loadQualityQueue(){
+ const box=$("qualityQueue");box.replaceChildren(node("p","Checking question quality…","muted"));
+ const {data,error}=await sb.from("academic_question_quality_review").select("id,question_text,explanation,difficulty,review_reason").order("created_at",{ascending:false}).limit(50);
+ if(error){$("qualitySummary").textContent="Question review list unavailable: "+error.message;box.replaceChildren();return;}
+ $("qualitySummary").textContent=(data||[]).length+" flagged item(s) shown (up to 50).";
+ box.replaceChildren();
+ if(!data||!data.length){box.appendChild(node("div","No short-stem or explanation flags remain in the published set.","empty"));return;}
+ data.forEach(q=>{const item=node("article",undefined,"quality-item");item.appendChild(node("strong",q.question_text));item.appendChild(node("p","Difficulty: "+q.difficulty+" · "+q.review_reason,"muted"));item.appendChild(node("p",q.explanation||"No explanation supplied."));box.appendChild(item);});
+}
+$("loginForm").onsubmit=async e=>{e.preventDefault();const btn=$("loginButton");btn.disabled=true;message("loginMessage","Checking your administrator account…");try{const {error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error;await checkAdmin();}catch(err){message("loginMessage",err.message||"Sign-in failed.",true);}finally{btn.disabled=false;}};
+$("refresh").onclick=refreshDashboard;
+$("statusFilter").onchange=loadSubmissions;
+$("logout").onclick=async()=>{await sb.auth.signOut();$("dashboard").classList.add("hidden");$("loginPanel").classList.remove("hidden");message("loginMessage","Signed out.");};
+sb.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){$("dashboard").classList.add("hidden");$("loginPanel").classList.remove("hidden");}});
+void checkAdmin().catch(err=>{message("loginMessage","Admin check failed: "+(err.message||"Unknown error"),true);$("loginPanel").classList.remove("hidden");$("dashboard").classList.add("hidden");});
+</script></body></html>
