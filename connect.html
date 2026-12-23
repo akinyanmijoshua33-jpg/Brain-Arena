@@ -346,9 +346,9 @@ async function loadWeeklyAwardAdmin(){
  });
 }
 $("finalizePreviousWeekBtn").onclick=async()=>{
- const now=new Date(),monday=new Date(now.getFullYear(),now.getMonth(),now.getDate());
- monday.setDate(monday.getDate()-((monday.getDay()+6)%7)-7);
- const weekStart=monday.getFullYear()+"-"+String(monday.getMonth()+1).padStart(2,"0")+"-"+String(monday.getDate()).padStart(2,"0");
+ const now=new Date(),monday=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()));
+ monday.setUTCDate(monday.getUTCDate()-((monday.getUTCDay()+6)%7)-7);
+ const weekStart=monday.toISOString().slice(0,10);
  const b=$("finalizePreviousWeekBtn");b.disabled=true;
  const {data,error}=await sb.rpc("admin_finalize_weekly_airtime_award",{p_week_start:weekStart});
  if(error)say("profileStatus",error.message,true);else say("profileStatus",data?.length?"Previous week's ₦500 airtime winner has been finalised.":"No award was created.");
