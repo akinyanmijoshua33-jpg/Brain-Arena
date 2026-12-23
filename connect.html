@@ -33,6 +33,27 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #31465b;bord
 /* Brain Arena signature polish: emerald, ivory and champagne gold */
 :root{--bg:#101b16;--panel:#18271f;--panel2:#20352a;--green:#286747;--mint:#9bc58b;--gold:#d6b66d;--text:#f4f2e9;--muted:#b2b9ad;--line:#34483a}
 header{background:#12251b;border-bottom:1px solid #34483a}header .avatar{background:linear-gradient(145deg,#e8cf91,#a77d35);color:#253326;box-shadow:0 5px 16px #0003}.top-tabs{background:#12251b;border-top:1px solid #34483a}.top-tabs button.active{color:#e4c77e}.top-tabs button.active:after{background:#d6b66d}.chat-head,.send,#chatStatus,.replying{background:#17291f;border-color:#34483a}#messages{background-color:#101b16;background-image:radial-gradient(#304738 0.6px,transparent .6px)}.bubble{background:#20352a;border-color:#35513d}.bubble.mine{background:#24563f;border-color:#397657}.pinned-strip{background:#1a2d21;border-color:#3a513d}.pinned-item{background:#263d2b;border-color:#536344;color:#f2e8c9}.pinned-item small{color:#d6c28e}.send textarea{background:#203329;border-color:#3b5542}.send .mic{background:#2c4434;color:#e8d9ad}.send .send-action{background:#d6b66d;color:#1d2b20}.message-menu,.header-menu,.admin-report{background:#17291f;border-color:#435644}.message-menu button:hover,.header-menu button:hover{background:#294332}.reply-quote{background:#20372a;border-left-color:#d6b66d}.reply-quote strong{color:#e5c77d}.message-receipt{color:#c4cfc4;font-weight:800;letter-spacing:-1px}.message-receipt.is-read{color:#e6c36d}.card{border-color:#34483a;box-shadow:0 8px 24px #00000012}@media(max-width:760px){header{height:68px;padding:8px 13px}header .avatar{width:42px;height:42px}.top-tabs{height:60px}}
+
+/* Connect finishing pass — compact, calm and consistent on every screen */
+.chat-card{border:1px solid #304739;border-radius:18px;background:#14251c;box-shadow:0 12px 34px #00000024}
+.chat-head{min-height:58px;background:linear-gradient(110deg,#172b20,#1c3024);border-bottom:1px solid #354b39}
+.chat-head strong{font-size:13px;letter-spacing:.1px;color:#f4f0e5}.chat-head small{font-size:10px;color:#aab9a8}
+#messages{padding:15px clamp(10px,2.2vw,22px);background-size:18px 18px}
+.bubble{font-size:13px;line-height:1.55;max-width:min(78%,540px);padding:9px 12px;border-radius:14px 14px 14px 5px;box-shadow:0 2px 7px #00000012}
+.bubble.mine{background:linear-gradient(145deg,#245a40,#204d37);border-color:#397553;border-radius:14px 14px 5px 14px}.bubble:not(.mine){background:#203329;border-color:#344b3a}
+.bubble small{font-size:9px;color:#c0cdbf;line-height:1.4}.bubble .message-receipt.is-read{color:#e8ca7d}
+.message-menu{backdrop-filter:blur(12px);box-shadow:0 16px 42px #0008;border-color:#53694f}.message-menu button{min-height:35px;font-size:11px}
+.header-menu{backdrop-filter:blur(12px);box-shadow:0 16px 42px #0008}.header-menu button{font-size:12px;padding:9px 11px}
+.pinned-strip{scrollbar-width:thin;scrollbar-color:#66764f transparent}.pinned-item{max-width:245px;white-space:normal;line-height:1.4}
+.replying{min-height:30px;padding-top:7px;padding-bottom:7px;color:#e5c77d}.reply-quote{line-height:1.4;transition:background .16s ease,border-color .16s ease}.reply-quote:focus-visible{outline:2px solid #e1c477;outline-offset:2px}
+.send{background:#14251c;border-top-color:#354b39}.send textarea{background:#203329;border-color:#405a45;font-size:13px}.send textarea::placeholder{color:#a1b09f}.send .composer-tool{color:#c7d1bf}
+.send .mic,.send .send-action{transition:transform .15s ease,filter .15s ease}.send .mic:active,.send .send-action:active{transform:scale(.94)}
+#chatStatus{color:#b7c4b4;font-size:10px;line-height:1.5;padding:2px 13px 7px}#chatStatus.error{color:#f0a49b}#chatStatus.success{color:#a9d8a9}
+.person,.thread{border-bottom-color:#2b4031}.person:hover,.thread:hover{background:#1c3024}.thread button{font-size:12px;line-height:1.45}.thread small,.person small{font-size:10px}
+.top-tabs{backdrop-filter:blur(14px);box-shadow:0 -8px 24px #0003}.top-tabs button{font-size:12px;letter-spacing:.1px}.top-tabs button.active{font-weight:800}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #dfc477;outline-offset:2px}
+@media(max-width:760px){.chat-card{height:calc(100dvh - 94px);min-height:420px;border-radius:14px}.chat-head{min-height:54px;padding:9px 11px}#messages{padding:11px 9px}.bubble{max-width:88%;font-size:12px;padding:8px 10px}.bubble audio{max-width:210px}.message-menu{min-width:204px;max-width:230px}.message-menu button{font-size:11px;padding:7px}}
+@media(prefers-reduced-motion:reduce){.reply-quote,.send .mic,.send .send-action{transition:none!important}.bubble{scroll-behavior:auto}}
 </style>
 </head>
 <body>
