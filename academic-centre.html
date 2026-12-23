@@ -160,6 +160,31 @@ async function loadSubjects(){
  $("topicsList").innerHTML=subjects.length?'<p class="academic-muted">Choose a subject to see its topics.</p>':'<p class="academic-muted">No published subjects were found for this class and term.</p>';
  select.onchange=()=>loadTopics(select.value);
 }
+function renderStudyNotes(container,raw){
+ container.replaceChildren();
+ const lines=String(raw||"").split(String.fromCharCode(10));
+ let paragraph=[];
+ const flush=()=>{if(!paragraph.length)return;const p=document.createElement("p");p.textContent=paragraph.join(" ");container.appendChild(p);paragraph=[]};
+ lines.forEach((line,index)=>{
+  const value=line.trim();
+  if(!value){flush();return}
+  const first=value.charAt(0);
+  const bullet=(first==="-"||first==="•"||first==="*")&&value.length>2&&value.charAt(1)===" ";
+  const dot=value.indexOf(". "),paren=value.indexOf(") ");
+  const numbered=(dot>0&&dot<4)||(paren>0&&paren<4);
+  if(bullet||numbered){
+   flush();const tag=numbered?"ol":"ul";let list=container.lastElementChild;
+   if(!list||list.tagName.toLowerCase()!==tag){list=document.createElement(tag);list.className="study-list";container.appendChild(list)}
+   const li=document.createElement("li");li.textContent=bullet?value.slice(2):value.slice(numbered?(dot>0?dot+2:paren+2):0);list.appendChild(li);return;
+  }
+  const last=value.charAt(value.length-1);
+  const heading=value.length<=72&&last!=="."&&last!=="?"&&last!==":"&&index>0;
+  if(heading){flush();const h=document.createElement("h3");h.textContent=value;container.appendChild(h);return}
+  paragraph.push(value);
+ });
+ flush();
+ if(!container.childElementCount){const p=document.createElement("p");p.textContent="Study notes for this topic are being prepared.";container.appendChild(p)}
+}
 async function loadTopics(subject){
  const box=$("topicsList");if(!subject){box.innerHTML='<p class="academic-muted">Choose a subject to see its topics.</p>';return;}
  box.innerHTML='<p class="academic-muted">Loading topics…</p>';
@@ -172,7 +197,7 @@ async function loadTopics(subject){
   number.className="academic-topic-number";number.textContent=String(topic.topic_number).padStart(2,"0");title.textContent=topic.topic_title||"Untitled topic";
   summary.append(number,title);details.appendChild(summary);
   if(topic.learning_outcomes){const outcomes=document.createElement("p");outcomes.className="academic-outcomes";outcomes.textContent="Learning outcomes: "+topic.learning_outcomes;details.appendChild(outcomes);}
-  const content=document.createElement("div");content.className="academic-topic-content";content.textContent=topic.topic_content||"Study notes for this topic are being prepared.";details.appendChild(content);
+  const content=document.createElement("div");content.className="academic-topic-content";renderStudyNotes(content,topic.topic_content||"Study notes for this topic are being prepared.");details.appendChild(content);
   const practice=document.createElement("div");practice.className="topic-practice";
   const practiceTop=document.createElement("div");practiceTop.className="topic-practice-top";
   const practiceTitle=document.createElement("strong");practiceTitle.textContent="Check your understanding";
