@@ -31,7 +31,7 @@ jobs:
               new Function(match[2]);
             }
             for (const match of src.matchAll(/(?:href|src)=["'](?!https?:|#|mailto:|tel:|data:|javascript:)([^"'?]+)(?:\?[^"']*)?["']/gi)) {
-              const target = match[1];
+              const target = match[1].split('#')[0];
               if (target && !fs.existsSync(path.resolve(path.dirname(file), target))) {
                 throw new Error(file + ': missing local asset ' + target);
               }
