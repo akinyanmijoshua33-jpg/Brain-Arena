@@ -29,6 +29,10 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #31465b;bord
 .send .send-action,.send .mic{width:42px;height:42px;flex:0 0 42px;border-radius:50%;padding:0;display:grid;place-items:center;font-size:18px;background:#20c997;color:#06251f;box-shadow:0 2px 7px #0003}
 .send .mic{background:#263b4d;color:#e4f0f1}.send .recording{background:#d94c57;color:white;animation:pulse 1s infinite}
 @media(max-width:760px){.send{gap:5px;padding:7px 7px calc(7px + env(safe-area-inset-bottom))}.send .composer-tool{width:34px;flex-basis:34px}.send .send-action,.send .mic{width:40px;height:40px;flex-basis:40px}.send textarea{min-height:40px;padding:10px 13px}}
+
+/* Brain Arena signature polish: emerald, ivory and champagne gold */
+:root{--bg:#101b16;--panel:#18271f;--panel2:#20352a;--green:#286747;--mint:#9bc58b;--gold:#d6b66d;--text:#f4f2e9;--muted:#b2b9ad;--line:#34483a}
+header{background:#12251b;border-bottom:1px solid #34483a}header .avatar{background:linear-gradient(145deg,#e8cf91,#a77d35);color:#253326;box-shadow:0 5px 16px #0003}.top-tabs{background:#12251b;border-top:1px solid #34483a}.top-tabs button.active{color:#e4c77e}.top-tabs button.active:after{background:#d6b66d}.chat-head,.send,#chatStatus,.replying{background:#17291f;border-color:#34483a}#messages{background-color:#101b16;background-image:radial-gradient(#304738 0.6px,transparent .6px)}.bubble{background:#20352a;border-color:#35513d}.bubble.mine{background:#24563f;border-color:#397657}.pinned-strip{background:#1a2d21;border-color:#3a513d}.pinned-item{background:#263d2b;border-color:#536344;color:#f2e8c9}.pinned-item small{color:#d6c28e}.send textarea{background:#203329;border-color:#3b5542}.send .mic{background:#2c4434;color:#e8d9ad}.send .send-action{background:#d6b66d;color:#1d2b20}.message-menu,.header-menu,.admin-report{background:#17291f;border-color:#435644}.message-menu button:hover,.header-menu button:hover{background:#294332}.reply-quote{background:#20372a;border-left-color:#d6b66d}.reply-quote strong{color:#e5c77d}.message-receipt{color:#c4cfc4;font-weight:800;letter-spacing:-1px}.message-receipt.is-read{color:#e6c36d}.card{border-color:#34483a;box-shadow:0 8px 24px #00000012}@media(max-width:760px){header{height:68px;padding:8px 13px}header .avatar{width:42px;height:42px}.top-tabs{height:60px}}
 </style>
 </head>
 <body>
@@ -186,7 +190,7 @@ async function openChat(id){
  const {data:msgs,error}=await sb.from("connect_messages").select("id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,media_name,media_mime,reply_to,forwarded_from").eq("conversation_id",id).not("id","in","(00000000-0000-0000-0000-000000000000)").order("created_at",{ascending:true}).limit(300);
  if(error){say("chatStatus",error.message,true);return}
  const {data:hiddenRows}=await sb.from("connect_message_hidden").select("message_id").eq("user_id",currentUser.id);const hiddenIds=new Set((hiddenRows||[]).map(x=>x.message_id));drawMessages((msgs||[]).filter(x=>!hiddenIds.has(x.id)),true);
- await sb.from("connect_conversation_members").update({last_read_at:new Date().toISOString()}).eq("conversation_id",id).eq("user_id",currentUser.id);
+ await markActiveConversationRead();
  const {data:latestMembers}=await sb.from("connect_conversation_members").select("user_id,last_read_at,member_role").eq("conversation_id",id);
  activeMembers=latestMembers||[];
  realtime=sb.channel("connect-chat-"+id)
@@ -198,7 +202,8 @@ async function openChat(id){
   .on("postgres_changes",{event:"UPDATE",schema:"public",table:"connect_conversation_members",filter:"conversation_id=eq."+id},()=>refreshMessages())
   .subscribe();
 }
-async function refreshMessages(){if(!activeId)return;await refreshPinnedMessages();const {data:members}=await sb.from("connect_conversation_members").select("user_id,last_read_at,member_role").eq("conversation_id",activeId);activeMembers=members||[];const {data}=await sb.from("connect_messages").select("id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,media_name,media_mime,reply_to,forwarded_from").eq("conversation_id",activeId).order("created_at",{ascending:true}).limit(300);const {data:hiddenRows}=await sb.from("connect_message_hidden").select("message_id").eq("user_id",currentUser.id);const hiddenIds=new Set((hiddenRows||[]).map(x=>x.message_id));drawMessages((data||[]).filter(x=>!hiddenIds.has(x.id)))}
+async function markActiveConversationRead(){if(!activeId||!currentUser||document.visibilityState!=="visible")return;const member=activeMembers.find(x=>x.user_id===currentUser.id);const {data:latest}=await sb.from("connect_messages").select("created_at").eq("conversation_id",activeId).order("created_at",{ascending:false}).limit(1).maybeSingle();if(!latest?.created_at)return;const latestTime=new Date(latest.created_at).getTime(),readTime=member?.last_read_at?new Date(member.last_read_at).getTime():0;if(latestTime>readTime){const stamp=new Date().toISOString();const {error}=await sb.from("connect_conversation_members").update({last_read_at:stamp}).eq("conversation_id",activeId).eq("user_id",currentUser.id);if(!error)activeMembers=activeMembers.map(x=>x.user_id===currentUser.id?{...x,last_read_at:stamp}:x)}}
+async function refreshMessages(){if(!activeId)return;await refreshPinnedMessages();const {data:members}=await sb.from("connect_conversation_members").select("user_id,last_read_at,member_role").eq("conversation_id",activeId);activeMembers=members||[];const {data}=await sb.from("connect_messages").select("id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,media_name,media_mime,reply_to,forwarded_from").eq("conversation_id",activeId).order("created_at",{ascending:true}).limit(300);const {data:hiddenRows}=await sb.from("connect_message_hidden").select("message_id").eq("user_id",currentUser.id);const hiddenIds=new Set((hiddenRows||[]).map(x=>x.message_id));drawMessages((data||[]).filter(x=>!hiddenIds.has(x.id)));await markActiveConversationRead()}
 async function refreshPinnedMessages(){
  if(!activeId){$("pinnedStrip").replaceChildren();$("pinnedStrip").classList.remove("active");return}
  const conversationId=activeId;
@@ -237,9 +242,9 @@ function drawMessages(rows,forceBottom=false){
    }
   if(m.forwarded_from)b.append(el("small","", "Forwarded"));
   b.append(el("div","",m.deleted_at?"Message deleted":m.body));
-  const read=m.sender_id===currentUser.id&&activeMembers.some(x=>x.user_id!==currentUser.id&&x.last_read_at&&new Date(x.last_read_at)>=new Date(m.created_at));
+  const readByCount=m.sender_id===currentUser.id?activeMembers.filter(x=>x.user_id!==currentUser.id&&x.last_read_at&&new Date(x.last_read_at)>=new Date(m.created_at)).length:0;
   if(!m.deleted_at&&m.media_path&&m.message_type==="voice"){const a=document.createElement("audio");a.controls=true;a.preload="none";sb.storage.from("connect-media").createSignedUrl(m.media_path,3600).then(({data})=>{if(data?.signedUrl)a.src=data.signedUrl});b.append(a)}
-  b.append(el("small","",fmt(m.created_at)+(m.edited_at?" · edited":"")+(read?" · ✓✓":"")));
+  const meta=el("small","",fmt(m.created_at)+(m.edited_at?" · edited":""));if(m.sender_id===currentUser.id&&!m.deleted_at){const receipt=el("span","message-receipt"+(readByCount?" is-read":""),readByCount?" · ✓✓":" · ✓");receipt.title=readByCount?(activeType==="group"?"Seen by at least one group member":"Seen"):"Sent";meta.append(receipt)}b.append(meta);
   box.append(b);
  });
  if(!rows.length)box.append(el("p","muted","No messages yet. Start the conversation."));
