@@ -19,7 +19,7 @@ input,textarea,select{width:100%;padding:11px 12px;border:1px solid #31465b;bord
 .message-menu{position:fixed;z-index:80;display:grid;grid-template-columns:repeat(2,minmax(100px,1fr));gap:3px;min-width:218px;max-width:250px;padding:6px;background:#172638;border:1px solid #3b5065;border-radius:13px;box-shadow:0 12px 35px #0009}.message-menu button{display:flex;align-items:center;gap:7px;text-align:left;background:transparent;color:#edf5f6;padding:7px 8px;border-radius:8px;font-size:12px;font-weight:600;min-height:32px}.message-menu button:active,.message-menu button:hover{background:#294258}.message-menu button.danger{color:#ffaaa5}.replying{font-size:11px;color:#8fe2d2;padding:5px 14px;background:#101d2d;border-top:1px solid #26384b}.replying button{float:right;padding:1px 6px;font-size:11px;background:#26394c}
 .send{display:flex;align-items:center;gap:7px;padding:9px 10px calc(9px + env(safe-area-inset-bottom));background:#101d2d;border-top:1px solid var(--line);position:sticky;bottom:0;z-index:5}.send textarea{flex:1;min-width:0;min-height:42px;max-height:100px;resize:none;margin:0;border-radius:22px;padding:11px 14px;background:#1a2a3d;border:1px solid #263c52}.send button{width:43px;height:43px;flex:0 0 43px;border-radius:50%;padding:0;font-size:17px}.send .mic{background:#1fc99b;color:#06251f}.send .recording{background:#d94c57;color:white;animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.65}}
 #chatStatus{margin:0;padding:0 12px 5px;background:#101d2d;font-size:11px}.directory{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:5px}.directory label{display:flex;align-items:center;gap:8px;font-weight:500;margin:4px}.directory input{width:auto;margin:0}.hidden{display:none!important}.error{color:#ff9a91}.success{color:#6ee0b8}
-.header-menu{position:fixed;z-index:110;right:12px;top:68px;min-width:205px;padding:6px;background:#172638;border:1px solid #34495c;border-radius:13px;box-shadow:0 12px 32px #0009}.header-menu button{display:block;width:100%;text-align:left;background:transparent;color:#edf4f6;padding:10px 11px;border-radius:8px;font-size:13px}.header-menu button:hover{background:#263b50}.header-menu small{display:block;color:#93a5b2;font-size:10px;margin:2px 0 0 24px}.admin-report{position:fixed;z-index:105;top:126px;right:12px;width:min(350px,calc(100vw - 24px));max-height:62vh;overflow:auto;padding:12px;border:1px solid #34495c;border-radius:15px;background:#101d2d;box-shadow:0 16px 42px #000b}.report-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.report-head h2{font-size:14px;margin:0}.report-head small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.report-head button{width:30px;height:30px;padding:0;border-radius:50%;font-size:18px}.admin-report #refreshReports{margin-top:10px;font-size:11px;padding:7px 10px}.admin-report h2{font-size:13px;margin:0}.report-row{padding:8px 0;border-top:1px solid #23364a;font-size:12px}.report-row small{display:block;color:var(--muted)}
+.header-menu{position:fixed;z-index:110;right:12px;top:68px;min-width:205px;padding:6px;background:#172638;border:1px solid #34495c;border-radius:13px;box-shadow:0 12px 32px #0009}.header-menu button{display:block;width:100%;text-align:left;background:transparent;color:#edf4f6;padding:10px 11px;border-radius:8px;font-size:13px}.header-menu button:hover{background:#263b50}.header-menu small{display:block;color:#93a5b2;font-size:10px;margin:2px 0 0 24px}.admin-report{position:fixed;z-index:105;top:126px;right:12px;width:min(350px,calc(100vw - 24px));max-height:62vh;overflow:auto;padding:12px;border:1px solid #34495c;border-radius:15px;background:#101d2d;box-shadow:0 16px 42px #000b}.report-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.report-head h2{font-size:14px;margin:0}.report-head small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.report-head button{width:30px;height:30px;padding:0;border-radius:50%;font-size:18px}.admin-report #refreshReports{margin-top:10px;font-size:11px;padding:7px 10px}.admin-report h2{font-size:13px;margin:0}.report-row{padding:9px 0;border-top:1px solid #23364a;font-size:12px}.report-row small{display:block;color:var(--muted);margin:3px 0 7px}.report-actions{display:flex;gap:5px;flex-wrap:wrap}.report-actions button{font-size:10px;padding:5px 8px;border-radius:7px}.report-actions button.secondary{background:#26394c;color:#dce8e7}.report-status{display:inline-block;border:1px solid #536b5c;border-radius:20px;padding:2px 7px;font-size:9px;color:#d9e8c9;margin-left:5px}
 @media(max-width:760px){main{padding:8px 8px calc(86px + env(safe-area-inset-bottom))}.layout{grid-template-columns:1fr;gap:8px}.list{max-height:190px}.chat-card{height:calc(100dvh - 92px);min-height:440px;border-radius:15px}.card{padding:11px}.chat-head{padding:10px 12px}.bubble{max-width:88%}.send{padding-bottom:calc(8px + env(safe-area-inset-bottom))}}
 </style>
 </head>
@@ -271,13 +271,37 @@ function showMessageMenu(m,b,x,y){
  const w=250,h=Math.min(340,actions.length*39);menu.style.left=Math.max(8,Math.min(x,innerWidth-w-8))+"px";menu.style.top=Math.max(8,Math.min(y,innerHeight-h-8))+"px";
 }
 
+async function updateReportStatus(reportId,nextStatus){
+ if(!currentUser)return;
+ if(!["open","reviewed","dismissed"].includes(nextStatus))return;
+ const labels={open:"reopen",reviewed:"mark as reviewed",dismissed:"dismiss"};
+ if(!confirm("Are you sure you want to "+labels[nextStatus]+" this report?"))return;
+ const {error}=await sb.from("connect_reports").update({status:nextStatus}).eq("id",reportId);
+ if(error){say("chatStatus","Could not update report: "+error.message,true);return}
+ await loadReports();
+}
 async function loadReports(){
  const box=$("reportList");box.textContent="Loading reports…";
- const {data,error}=await sb.from("connect_reports").select("id,reason,status,created_at,reporter_id,reported_user_id,conversation_id,message_id").order("created_at",{ascending:false}).limit(30);
+ const {data,error}=await sb.from("connect_reports").select("id,reason,status,created_at,reporter_id,reported_user_id,conversation_id,message_id").order("created_at",{ascending:false}).limit(50);
  if(error){box.textContent=error.message;return}
  box.replaceChildren();
  if(!data?.length){box.textContent="No community reports. Great!";return}
- data.forEach(r=>{const row=el("div","report-row");row.append(el("div","",r.reason||"Community report"),el("small","",new Date(r.created_at).toLocaleString()+" · "+(r.status||"open")));box.append(row)});
+ const openCount=data.filter(r=>(r.status||"open")==="open").length;
+ const summary=el("div","muted",data.length+" recent reports · "+openCount+" open");
+ summary.style.cssText="font-size:10px;padding:3px 0 8px";
+ box.append(summary);
+ data.forEach(r=>{
+  const row=el("div","report-row");
+  const status=(r.status||"open").toLowerCase();
+  const heading=el("div","",r.reason||"Community report");
+  const pill=el("span","report-status",status);heading.append(pill);
+  row.append(heading,el("small","",new Date(r.created_at).toLocaleString()));
+  const actions=el("div","report-actions");
+  if(status!=="reviewed"){const b=el("button","", "Mark reviewed");b.type="button";b.onclick=()=>updateReportStatus(r.id,"reviewed");actions.append(b)}
+  if(status!=="dismissed"){const b=el("button","secondary","Dismiss");b.type="button";b.onclick=()=>updateReportStatus(r.id,"dismissed");actions.append(b)}
+  if(status!=="open"){const b=el("button","secondary","Reopen");b.type="button";b.onclick=()=>updateReportStatus(r.id,"open");actions.append(b)}
+  row.append(actions);box.append(row);
+ });
 }
 $("refreshReports").onclick=loadReports;
 $("voiceBtn").onclick=async()=>{
