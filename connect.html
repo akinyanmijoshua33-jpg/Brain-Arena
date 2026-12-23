@@ -11,7 +11,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}header{height:76px;background:#0
 main{max-width:1100px;margin:auto;padding:12px 12px calc(86px + env(safe-area-inset-bottom))}.muted{color:var(--muted)}h1{font-size:21px;margin:0;color:#f4fbfb}h2{font-size:15px;margin:0 0 10px}.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:13px;margin:9px 0}
 button,input,textarea,select{font:inherit}button{border:0;border-radius:11px;padding:9px 13px;background:var(--green);color:#fff;font-weight:700;cursor:pointer}button.alt{background:#20364a;color:#d9f4ef}button:disabled{opacity:.5}
 input,textarea,select{width:100%;padding:11px 12px;border:1px solid #31465b;border-radius:12px;background:#0a1725;color:var(--text);margin:4px 0 8px;outline:none}input:focus,textarea:focus{border-color:var(--mint)}label{display:block;font-size:12px;font-weight:700;margin:8px 0}
-.layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:10px;align-items:start}.tab-panel{display:none}.tab-panel.active{display:block}.tab-empty{min-height:180px;display:grid;place-items:center;text-align:center;color:var(--muted);padding:25px}.tab-empty strong{display:block;color:var(--text);font-size:15px;margin-bottom:5px}.list{max-height:55vh;overflow:auto}.person,.thread{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 7px;border-bottom:1px solid #1e3042}.person:last-child,.thread:last-child{border:0}.person small,.thread small{display:block;color:var(--muted);font-size:11px}.thread button{flex:1;text-align:left;background:transparent;color:var(--text);padding:8px}
+.layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:10px;align-items:start}.tab-panel{display:none}.tab-panel.active{display:block}.tab-empty{min-height:180px;display:grid;place-items:center;text-align:center;color:var(--muted);padding:25px}.tab-empty strong{display:block;color:var(--text);font-size:15px;margin-bottom:5px}.list{max-height:55vh;overflow:auto}.person,.thread{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 7px;border-bottom:1px solid #1e3042}.person:last-child,.thread:last-child{border:0}.person small,.thread small{display:block;color:var(--muted);font-size:11px}.thread button{flex:1;min-width:0;text-align:left;background:transparent;color:var(--text);padding:8px}.thread-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.thread-head strong{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.thread-preview{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;margin-top:4px;color:var(--muted);font-size:11px}.thread-unread{flex:0 0 auto;min-width:19px;height:19px;padding:0 5px;border-radius:20px;background:#19b86c;color:#052417;font-size:10px;font-weight:800;display:grid;place-items:center}
 .chat-card{height:calc(100dvh - 112px);min-height:490px;display:flex;flex-direction:column;overflow:hidden;padding:0}.chat-head{padding:12px 14px;border-bottom:1px solid var(--line);background:#101d2d;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .pinned-strip{display:none;gap:6px;overflow-x:auto;padding:7px 10px;background:#13283a;border-bottom:1px solid #29445a}.pinned-strip.active{display:flex}.pinned-item{flex:0 0 auto;max-width:230px;text-align:left;background:#20384a;color:#f2e8c9;border:1px solid #496274;border-radius:10px;padding:6px 9px;font-size:11px}.pinned-item small{display:block;color:#a9c6c5;font-size:9px;margin-bottom:2px}.pinned-item .unpin{margin-left:7px;color:#f1b9a7;background:transparent;padding:0;font-size:10px}#messages{flex:1;min-height:0;overflow:auto;background-color:#091522;background-image:radial-gradient(#203247 0.65px,transparent .65px);background-size:16px 16px;padding:13px 11px;scroll-behavior:smooth}
 .bubble{max-width:min(82%,520px);width:max-content;padding:9px 12px;border-radius:15px 15px 15px 5px;margin:6px 0;background:#1b2b40;border:1px solid #263b52;overflow-wrap:anywhere;box-shadow:0 1px 2px #0002}
@@ -354,9 +354,10 @@ function renderThreads(){
 }
 async function loadThreadPreviews(memberRows){
  const ids=threads.map(t=>t.id);if(!ids.length)return;
- const {data:recent,error}=await sb.from("connect_messages").select("conversation_id,sender_id,body,message_type,created_at,deleted_at").in("conversation_id",ids).order("created_at",{ascending:false}).limit(1000);
- if(error){console.warn("Chat previews:",error.message);return}
+ const [messagesResult,membersResult]=await Promise.all([sb.from("connect_messages").select("conversation_id,sender_id,body,message_type,created_at,deleted_at").in("conversation_id",ids).order("created_at",{ascending:false}).limit(1000),sb.from("connect_conversation_members").select("conversation_id,user_id").in("conversation_id",ids)]);
+ const {data:recent,error}=messagesResult;if(error){console.warn("Chat previews:",error.message);return}
  const memberByConversation=new Map(memberRows.map(m=>[m.conversation_id,m]));
+ const allMembers=membersResult.data||[];
  const latest=new Map(),unread=new Map();
  for(const m of recent||[]){
   if(!latest.has(m.conversation_id)&&!m.deleted_at)latest.set(m.conversation_id,m);
@@ -368,7 +369,10 @@ async function loadThreadPreviews(memberRows){
  threads=threads.map(t=>{
   const m=latest.get(t.id);
   const preview=m?(m.deleted_at?"Message deleted":m.message_type==="voice"?"🎤 Voice message":m.body||"Media message"):(t.conversation_type==="group"?"Reading group":"No messages yet");
-  return {...t,lastMessagePreview:preview,unreadCount:unread.get(t.id)||0};
+  const others=allMembers.filter(x=>x.conversation_id===t.id&&x.user_id!==currentUser.id);
+  const otherNames=others.map(x=>people.find(p=>p.user_id===x.user_id)?.display_name).filter(Boolean);
+  const displayTitle=t.conversation_type==="direct"?(otherNames[0]||t.displayTitle):(t.title||"Reading group");
+  return {...t,displayTitle,lastMessagePreview:preview,unreadCount:unread.get(t.id)||0};
  });
  renderThreads();
 }
