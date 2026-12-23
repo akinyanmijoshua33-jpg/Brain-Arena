@@ -23,14 +23,14 @@ jobs:
           if (!htmlFiles.length) throw new Error('No HTML entry points found');
           for (const file of htmlFiles) {
             const src = fs.readFileSync(file, 'utf8');
-            const ids = [...src.matchAll(/\\bid=["']([^"']+)["']/g)].map(m => m[1]);
+            const ids = [...src.matchAll(/\bid=["']([^"']+)["']/g)].map(m => m[1]);
             const dup = ids.filter((id, i) => ids.indexOf(id) !== i);
             if (dup.length) throw new Error(file + ': duplicate IDs: ' + [...new Set(dup)].join(', '));
-            for (const match of src.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)) {
-              if (/\\bsrc\\s*=/.test(match[1])) continue;
+            for (const match of src.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+              if (/\bsrc\s*=/.test(match[1])) continue;
               new Function(match[2]);
             }
-            for (const match of src.matchAll(/(?:href|src)=["'](?!https?:|#|mailto:|tel:|data:|javascript:)([^"'?]+)(?:\\?[^"']*)?["']/gi)) {
+            for (const match of src.matchAll(/(?:href|src)=["'](?!https?:|#|mailto:|tel:|data:|javascript:)([^"'?]+)(?:\?[^"']*)?["']/gi)) {
               const target = match[1].split('#')[0];
               if (target && !fs.existsSync(path.resolve(path.dirname(file), target))) {
                 throw new Error(file + ': missing local asset ' + target);
