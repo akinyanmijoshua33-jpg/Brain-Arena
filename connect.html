@@ -143,7 +143,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 </aside>
 <section>
 <div class="card chat-card">
-<div class="chat-head"><div><h2 id="chatTitle" style="margin:0">Choose a conversation</h2><small id="chatMeta" class="muted">Your messages appear here.</small></div><button id="addMember" class="alt hidden">Add people</button><button id="groupDetailsBtn" class="alt hidden" type="button">Group details</button></div>
+<div class="chat-head"><div><h2 id="chatTitle" style="margin:0">Choose a conversation</h2><small id="chatMeta" class="muted">Your messages appear here.</small></div><button id="addMember" class="alt hidden">Add people</button><button id="groupDetailsBtn" class="alt hidden" type="button">Group details</button><button id="messageSearchBtn" class="alt hidden" type="button">Search</button></div>
 <div id="pinnedStrip" class="pinned-strip" aria-label="Pinned messages"></div><div id="messages" aria-live="polite"><p class="muted">Open a direct message or group to begin.</p></div>
 <div id="replyPreview" class="replying hidden"></div><form id="sendForm" class="send hidden" aria-label="Message composer"><button type="button" id="emojiBtn" class="composer-tool" title="Insert emoji" aria-label="Insert emoji">☺</button><textarea id="messageText" maxlength="4000" placeholder="Message" aria-label="Type a message" required></textarea><button id="sendBtn" class="send-action" title="Send message" aria-label="Send message">➤</button><button type="button" id="voiceBtn" class="mic" title="Record voice message" aria-label="Record voice message">🎙</button></form>
 <p id="chatStatus" role="status"></p>
@@ -178,6 +178,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 <div id="statusActivity" class="status-overlay hidden" role="dialog" aria-modal="true" aria-label="Status activity">
  <div class="status-activity-sheet"><div class="status-sheet-grip"></div><div class="status-sheet-head"><button id="closeStatusActivity" class="status-icon-btn" type="button" aria-label="Close">×</button><strong>Status activity</strong><span></span></div><div class="status-activity-summary" id="statusActivitySummary"></div><div class="status-activity-tabs"><button type="button" class="active" data-activity="likes">Likes</button><button type="button" data-activity="reshares">Reshares</button><button type="button" data-activity="views">Views</button></div><div id="statusActivityList" class="status-activity-list"></div></div>
 </div>
+<div id="messageSearchOverlay" class="status-overlay hidden" role="dialog" aria-modal="true" aria-label="Search messages"><div class="status-activity-sheet"><div class="status-sheet-grip"></div><div class="status-sheet-head"><button id="closeMessageSearch" class="status-icon-btn" type="button" aria-label="Close">×</button><strong>Search messages</strong><span></span></div><form id="messageSearchForm"><input id="messageSearchInput" type="search" maxlength="100" placeholder="Search in this conversation" autocomplete="off" aria-label="Search messages"><button type="submit" class="status-secondary-btn">Search</button></form><div id="messageSearchResults" class="status-activity-list"><p class="muted">Enter a word or phrase to find messages.</p></div></div></div>
 <div id="groupDetailsOverlay" class="status-overlay hidden" role="dialog" aria-modal="true" aria-label="Group details"><div class="status-activity-sheet"><div class="status-sheet-grip"></div><div class="status-sheet-head"><button id="closeGroupDetails" class="status-icon-btn" type="button" aria-label="Close">×</button><strong>Group details</strong><span></span></div><p id="groupDetailsMeta" class="muted" style="font-size:11px"></p><div id="groupMemberList" class="status-activity-list"></div></div></div>
 <div id="communitiesPanel" class="tab-panel"><div class="card"><h2>Communities</h2><div id="communityThreads" class="list"></div></div></div>
 </section>
@@ -476,7 +477,7 @@ async function openChat(id){
  const {data:conv}=await sb.from("connect_conversations").select("title,conversation_type,description").eq("id",id).single();
  $("chatTitle").textContent=conv?.title||(activeType==="direct"?"Direct message":"Reading group");
  $("chatMeta").textContent=activeMembers.length+" members · "+(activeType==="group"?"Group reading and chat":"Private conversation");
- $("addMember").classList.toggle("hidden",activeType!=="group"||!activeMembers.some(m=>m.user_id===currentUser.id&&["owner","admin"].includes(m.member_role)));$("groupDetailsBtn").classList.toggle("hidden",activeType!=="group");
+ $("addMember").classList.toggle("hidden",activeType!=="group"||!activeMembers.some(m=>m.user_id===currentUser.id&&["owner","admin"].includes(m.member_role)));$("groupDetailsBtn").classList.toggle("hidden",activeType!=="group");$("messageSearchBtn").classList.remove("hidden");
  $("sendForm").classList.remove("hidden");
  const {data:msgs,error}=await sb.from("connect_messages").select("id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,media_name,media_mime,reply_to,forwarded_from").eq("conversation_id",id).not("id","in","(00000000-0000-0000-0000-000000000000)").order("created_at",{ascending:true}).limit(300);
  if(error){say("chatStatus",error.message,true);return}
@@ -558,6 +559,35 @@ $("groupForm").onsubmit=async e=>{
  const {error:addError}=await sb.from("connect_conversation_members").insert(selected.map(user_id=>({conversation_id:conv.id,user_id,member_role:"member"})));
  if(addError){say("groupStatus","Group created, but some invitations failed: "+addError.message,true)}else{say("groupStatus","Reading group created.");$("groupForm").reset()}
  await loadThreads();await openChat(conv.id);btn.disabled=false;
+};
+$("messageSearchBtn").onclick=()=>{if(!activeId)return;$("messageSearchInput").value="";$("messageSearchResults").replaceChildren(el("p","muted","Enter a word or phrase to find messages."));$("messageSearchOverlay").classList.remove("hidden");$("messageSearchInput").focus()};
+$("closeMessageSearch").onclick=()=>$("messageSearchOverlay").classList.add("hidden");
+$("messageSearchForm").onsubmit=async e=>{
+ e.preventDefault();const term=$("messageSearchInput").value.trim();if(!term||!activeId)return;
+ const box=$("messageSearchResults");box.replaceChildren(el("p","muted","Searching…"));
+ const conversationId=activeId;
+ const {data,error}=await sb.from("connect_messages").select("id,sender_id,body,created_at,edited_at,deleted_at,message_type").eq("conversation_id",conversationId).ilike("body","%"+term+"%").is("deleted_at",null).order("created_at",{ascending:false}).limit(30);
+ if(error){box.replaceChildren(el("p","error",error.message));return}
+ box.replaceChildren();
+ if(!data?.length){box.append(el("p","muted","No matching messages found."));return}
+ data.forEach(m=>{
+  const item=el("button","status-feed-item");item.type="button";item.style.width="100%";item.style.textAlign="left";
+  const sender=m.sender_id===currentUser.id?"You":(people.find(p=>p.user_id===m.sender_id)?.display_name||"Member");
+  item.append(el("span","status-feed-avatar",statusInitials(sender)));
+  const copy=el("span","status-feed-copy");copy.append(el("strong","",sender),el("small","",m.body||"Message"));item.append(copy,el("span","status-feed-time",statusTime(m.created_at)));
+  item.onclick=async()=>{
+   if(activeId!==conversationId)return;
+   const {data:recent}=await sb.from("connect_messages").select("id,sender_id,body,created_at,edited_at,deleted_at,message_type,media_path,media_name,media_mime,reply_to,forwarded_from").eq("conversation_id",conversationId).order("created_at",{ascending:true}).limit(300);
+   const all=new Map((recent||[]).map(x=>[x.id,x]));all.set(m.id,m);
+   const {data:hidden}=await sb.from("connect_message_hidden").select("message_id").eq("user_id",currentUser.id);
+   const hiddenIds=new Set((hidden||[]).map(x=>x.message_id));
+   const rows=[...all.values()].filter(x=>!hiddenIds.has(x.id)).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+   drawMessages(rows);$("messageSearchOverlay").classList.add("hidden");
+   const target=$("messages").querySelector('[data-message-id="'+m.id+'"]');
+   if(target){target.scrollIntoView({behavior:"smooth",block:"center"});target.classList.add("reply-highlight");setTimeout(()=>target.classList.remove("reply-highlight"),1500)}
+  };
+  box.append(item);
+ });
 };
 function openGroupDetails(){
  if(activeType!=="group"||!activeId)return;
