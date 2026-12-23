@@ -573,11 +573,15 @@ $("messageSearchForm").onsubmit=async e=>{
  e.preventDefault();const term=$("messageSearchInput").value.trim();if(!term||!activeId)return;
  const box=$("messageSearchResults");box.replaceChildren(el("p","muted","Searching…"));
  const conversationId=activeId;
- const {data,error}=await sb.from("connect_messages").select("id,sender_id,body,created_at,edited_at,deleted_at,message_type").eq("conversation_id",conversationId).ilike("body","%"+term+"%").is("deleted_at",null).order("created_at",{ascending:false}).limit(30);
+ const {data,error}=await sb.from("connect_messages").select("id,sender_id,body,created_at,edited_at,deleted_at,message_type").eq("conversation_id",conversationId).ilike("body","%"+term+"%").is("deleted_at",null).order("created_at",{ascending:false}).limit(60);
  if(error){box.replaceChildren(el("p","error",error.message));return}
+ const {data:hiddenRows,error:hiddenError}=await sb.from("connect_message_hidden").select("message_id").eq("user_id",currentUser.id);
+ if(hiddenError){box.replaceChildren(el("p","error","Could not apply your hidden-message filter."));return}
+ const hiddenIds=new Set((hiddenRows||[]).map(x=>x.message_id));
+ const matches=(data||[]).filter(m=>!hiddenIds.has(m.id)).slice(0,30);
  box.replaceChildren();
- if(!data?.length){box.append(el("p","muted","No matching messages found."));return}
- data.forEach(m=>{
+ if(!matches.length){box.append(el("p","muted","No matching messages found."));return}
+ matches.forEach(m=>{
   const item=el("button","status-feed-item");item.type="button";item.style.width="100%";item.style.textAlign="left";
   const sender=m.sender_id===currentUser.id?"You":(people.find(p=>p.user_id===m.sender_id)?.display_name||"Member");
   item.append(el("span","status-feed-avatar",statusInitials(sender)));
