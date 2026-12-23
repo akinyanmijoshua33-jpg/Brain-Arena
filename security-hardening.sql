@@ -14,6 +14,15 @@ REVOKE ALL ON FUNCTION public.brain_arena_monthly_practice_set(text,text,smallin
 REVOKE ALL ON FUNCTION public.brain_arena_submit_score(text,integer,integer,integer,text)
   FROM PUBLIC, anon, authenticated;
 
+-- Remove direct question-bank access. Students receive question text/options
+-- through the authenticated session RPC and receive the key only after
+-- submitting an answer. The catalog RPC exposes set metadata only.
+DROP POLICY IF EXISTS "Published past questions are readable" ON public.past_questions;
+DROP POLICY IF EXISTS "Published questions readable" ON public.past_questions;
+REVOKE SELECT ON TABLE public.past_questions FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.get_past_question_set(text,integer,text,text)
+  FROM PUBLIC, anon, authenticated;
+
 -- Verification:
 SELECT p.proname,
        has_function_privilege('anon',p.oid,'EXECUTE') AS anon_execute,
@@ -21,7 +30,7 @@ SELECT p.proname,
 FROM pg_proc p
 JOIN pg_namespace n ON n.oid=p.pronamespace
 WHERE n.nspname='public'
-  AND p.proname IN ('brain_arena_monthly_practice_set','brain_arena_submit_score')
+  AND p.proname IN ('brain_arena_monthly_practice_set','brain_arena_submit_score','get_past_question_set')
 ORDER BY p.proname;
 
 -- Additional legacy/trigger function lockdown.
