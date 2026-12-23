@@ -56,6 +56,7 @@ jobs:
           test -f deploy/index.html
           test -f deploy/connect.html
           test -f deploy/academic-centre.html
+          test -f deploy/admin.html
           test -f deploy/past-questions.html
           cd deploy
           zip -qr ../brain-arena-complete.zip .
