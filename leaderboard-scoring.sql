@@ -68,9 +68,7 @@ BEGIN
     (user_id,question_id,selected_option,is_correct,past_question_session_id)
   VALUES
     (v_user_id,p_question_id,v_selected,v_selected=v_correct_option,p_session_id)
-  ON CONFLICT (past_question_session_id,question_id)
-    WHERE past_question_session_id IS NOT NULL
-  DO NOTHING
+  ON CONFLICT DO NOTHING
   RETURNING id, attempted_at, selected_option, is_correct
     INTO v_attempt_id, v_attempted_at, v_saved_option, v_saved_correct;
 
@@ -78,9 +76,10 @@ BEGIN
     SELECT qa.id, qa.attempted_at, qa.selected_option, qa.is_correct
       INTO v_attempt_id, v_attempted_at, v_saved_option, v_saved_correct
     FROM public.question_attempts qa
-    WHERE qa.past_question_session_id = p_session_id
+    WHERE qa.user_id = v_user_id
       AND qa.question_id = p_question_id
-      AND qa.user_id = v_user_id;
+    ORDER BY qa.attempted_at ASC
+    LIMIT 1;
     IF NOT FOUND THEN
       RAISE EXCEPTION USING errcode = 'P0001', message = 'The answer could not be saved. Please try again.';
     END IF;
