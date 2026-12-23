@@ -28,6 +28,13 @@ button.alt{background:#f3e7c6;color:#503b0d}button:disabled{opacity:.5;cursor:no
 footer{text-align:center;color:var(--muted);padding:20px;font-size:12px}
 @media(max-width:600px){.card{padding:16px}header{padding:12px 16px}}
 
+
+/* External exam-resource spotlight */
+.resource-spotlight{position:relative;overflow:hidden;display:grid;grid-template-columns:1fr auto;align-items:center;gap:18px;margin:20px 0;padding:clamp(18px,3vw,25px);border:1px solid #d9c69c;border-radius:20px;background:linear-gradient(115deg,#183d2e 0%,#24563f 62%,#315f45 100%);color:#fff;box-shadow:0 14px 34px #183d2e18}
+.resource-spotlight:after{content:"";position:absolute;width:190px;height:190px;border:1px solid #ffffff20;border-radius:50%;right:70px;top:-125px;pointer-events:none}
+.resource-copy{position:relative;z-index:1}.resource-kicker{display:inline-flex;align-items:center;gap:7px;margin-bottom:9px;color:#f0d99e;font-size:10px;font-weight:850;letter-spacing:1.25px;text-transform:uppercase}.resource-copy h2{margin:0 0 7px;color:#fff;font-size:clamp(19px,3vw,24px);letter-spacing:-.45px}.resource-copy p{max-width:620px;margin:0;color:#e7eee8;font-size:13px;line-height:1.65}.resource-tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}.resource-tags span{padding:4px 8px;border:1px solid #ffffff35;border-radius:99px;color:#f8f1df;font-size:10px;font-weight:700}.resource-action{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;min-width:145px;padding:12px 16px;border:1px solid #e7d19c;border-radius:12px;background:#e7d19c;color:#263b2d;text-decoration:none;font-size:13px;font-weight:850;white-space:nowrap;transition:transform .18s,background .18s}.resource-action:hover{transform:translateY(-2px);background:#f2dfb3}.resource-disclosure{grid-column:1/-1;margin-top:-7px;color:#d8e4da;font-size:10px;line-height:1.5}.resource-disclosure strong{color:#f0d99e}
+@media(max-width:620px){.resource-spotlight{grid-template-columns:1fr;gap:14px;padding:18px}.resource-action{width:100%}.resource-disclosure{margin-top:0}}
+
 /* Brain Arena exam experience refinement */
 .wrap{max-width:940px;padding-top:30px}
 .wrap>h1{letter-spacing:-1.4px}
@@ -71,6 +78,18 @@ footer{text-align:center;color:var(--muted);padding:20px;font-size:12px}
 <div class="muted">LEARN · PRACTISE · GROW</div>
 <h1>Exam Practice & Resources</h1>
 <p class="muted">Practise with 80-question School Practice sets, choose your difficulty and review your answers. These are original Brain Arena practice materials, not official examination papers. Verified JAMB, WAEC and NECO past-paper resources will be listed here when their sources and reproduction permissions are confirmed. You get two free set starts per subject; active Premium access unlocks further sets. Answers and explanations appear after each response.</p>
+
+<section class="resource-spotlight" aria-labelledby="myschoolSpotlightTitle">
+ <div class="resource-copy">
+  <div class="resource-kicker">✦ Exam resource spotlight</div>
+  <h2 id="myschoolSpotlightTitle">Preparing for JAMB or WAEC?</h2>
+  <p>Explore the Myschool app for CBT-style practice, past-question study, answer explanations and other exam-preparation tools.</p>
+  <div class="resource-tags" aria-label="Resource features"><span>JAMB CBT</span><span>WAEC practice</span><span>NECO</span><span>Explanations</span></div>
+ </div>
+ <a class="resource-action" href="https://myschool.ng/download-the-myschool-app" target="_blank" rel="noopener noreferrer">Explore Myschool ↗</a>
+ <div class="resource-disclosure"><strong>Independent resource listing.</strong> Brain Arena is not claiming an official partnership or endorsement by Myschool. External resource opens on Myschool.ng.</div>
+</section>
+
 
 <section id="authCard" class="card">
 <h2 id="authTitle">Sign in to continue</h2>
