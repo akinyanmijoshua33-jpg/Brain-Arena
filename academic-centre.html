@@ -213,7 +213,7 @@ async function loadTopics(subject){
 }
 async function loadTopicPractice(topicId,area,difficulty,button){
  button.disabled=true;button.textContent="Loading questions…";area.classList.remove("hidden");area.textContent="Loading topic questions…";
- let query=sb.from("academic_topic_questions").select("id,question_text,option_a,option_b,option_c,option_d,correct_option,explanation,difficulty").eq("topic_id",topicId).eq("is_published",true).order("created_at").limit(10);
+ let query=sb.from("academic_topic_question_delivery").select("id,question_text,option_a,option_b,option_c,option_d,difficulty").eq("topic_id",topicId).eq("is_published",true).order("created_at").limit(10);
  if(difficulty)query=query.eq("difficulty",difficulty);
  const result=await query;
  button.disabled=false;button.textContent="Practise this topic →";area.innerHTML="";
@@ -235,14 +235,31 @@ async function loadTopicPractice(topicId,area,difficulty,button){
   fill.style.width=(position/questions.length*100)+"%";prompt.textContent=q.question_text;options.innerHTML="";explanation.classList.add("hidden");next.disabled=true;next.textContent=position===questions.length-1?"Finish practice":"Next question →";
   [["A",q.option_a],["B",q.option_b],["C",q.option_c],["D",q.option_d]].forEach(([letter,value])=>{
    const choice=document.createElement("button");choice.type="button";choice.className="topic-option";choice.textContent=letter+". "+value;
-   choice.onclick=()=>{
-    if(answered)return;answered=true;[...options.children].forEach(x=>x.disabled=true);
-    const right=letter===q.correct_option;if(right)correct++;
-    [...options.children].forEach(x=>{if(x.textContent.startsWith(q.correct_option+"."))x.classList.add("correct");});
-    if(!right)choice.classList.add("wrong");
-    score.textContent="Score "+correct;fill.style.width=((position+1)/questions.length*100)+"%";
-    explanation.classList.remove("hidden");explanation.textContent=(right?"Correct. ":"Not quite. Correct answer: "+q.correct_option+". ")+(q.explanation||"Review the topic notes and try again.");
-    next.disabled=false;
+   choice.onclick=async()=>{
+    if(answered)return;
+    answered=true;[...options.children].forEach(x=>x.disabled=true);
+    choice.textContent=letter+". Checking answer…";
+    explanation.classList.remove("hidden");explanation.textContent="Checking your answer securely…";
+    try{
+     const submitted=await sb.rpc("submit_academic_topic_answer",{p_question_id:q.id,p_selected_option:letter});
+     if(submitted.error)throw submitted.error;
+     const saved=Array.isArray(submitted.data)?submitted.data[0]:submitted.data;
+     if(!saved)throw new Error("No answer result was returned. Please try again.");
+     const right=saved.is_correct===true;
+     if(right&&saved.newly_scored)correct++;
+     [...options.children].forEach(x=>{
+      const optionLetter=x.textContent.slice(0,1);
+      if(optionLetter===saved.correct_option)x.classList.add("correct");
+      if(optionLetter===saved.selected_option&&!right)x.classList.add("wrong");
+     });
+     score.textContent="Score "+correct;fill.style.width=((position+1)/questions.length*100)+"%";
+     explanation.textContent=(right?"Correct. ":"Not quite. Your saved answer: "+saved.selected_option+". Correct answer: "+saved.correct_option+". ")+(saved.explanation||"Review the topic notes and try again.")+(saved.newly_scored?"":" This question was already recorded, so it did not add another leaderboard point.");
+     next.disabled=false;
+    }catch(err){
+     answered=false;[...options.children].forEach(x=>x.disabled=false);
+     choice.textContent=letter+". "+value;
+     explanation.textContent=err.message||"Your answer could not be checked. Please try again.";
+    }
    };options.appendChild(choice);
   });
  }
