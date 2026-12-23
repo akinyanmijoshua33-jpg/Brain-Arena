@@ -148,7 +148,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 <div id="replyPreview" class="replying hidden"></div><form id="sendForm" class="send hidden" aria-label="Message composer"><button type="button" id="emojiBtn" class="composer-tool" title="Insert emoji" aria-label="Insert emoji">☺</button><textarea id="messageText" maxlength="4000" placeholder="Message" aria-label="Type a message" required></textarea><button id="sendBtn" class="send-action" title="Send message" aria-label="Send message">➤</button><button type="button" id="voiceBtn" class="mic" title="Record voice message" aria-label="Record voice message">🎙</button></form>
 <p id="chatStatus" role="status"></p>
 </div>
-<div class="card"><h2>Leaderboard</h2><p class="muted">Points are shown without rank badges.</p><div id="leaderboard" class="list"></div></div>
+<div class="card leaderboard-card"><div class="leaderboard-heading"><div><h2>Leaderboard</h2><p class="muted">Points are shown without rank badges.</p></div><span class="reward-pill">₦500 weekly airtime</span></div><div id="leaderboard" class="list"></div><p id="weeklyAwardInfo" class="weekly-award-info">The weekly reward is based on the completed leaderboard round. Winners are confirmed after the round closes.</p><div id="weeklyAwardAdmin" class="weekly-award-admin hidden"><strong>Admin · Weekly airtime</strong><button id="finalizePreviousWeekBtn" type="button" class="alt">Finalise previous week</button><div id="weeklyAwardAdminList" class="muted">Loading award records…</div></div></div>
 </section>
 </div></div>
 <div id="statusPanel" class="tab-panel">
@@ -202,7 +202,7 @@ async function enter(){
  if(!statusExpiryTimer)statusExpiryTimer=setInterval(loadStatuses,60000);
  startLeaderboardAutoRefresh();
  const {data:isAdmin}=await sb.rpc("connect_is_admin");
- if(isAdmin===true){$("openReports").classList.remove("hidden")}
+ if(isAdmin===true){$("openReports").classList.remove("hidden");$("weeklyAwardAdmin").classList.remove("hidden");await loadWeeklyAwardAdmin()}
 }
 $("login").onsubmit=async e=>{e.preventDefault();$("loginBtn").disabled=true;const {error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)say("authStatus",error.message,true);else await enter();$("loginBtn").disabled=false};
 $("signOut").onclick=async()=>{if(realtime)await sb.removeChannel(realtime);if(leaderboardRealtime)await sb.removeChannel(leaderboardRealtime);if(statusRealtime)await sb.removeChannel(statusRealtime);if(statusExpiryTimer)clearInterval(statusExpiryTimer);statusRealtime=null;statusExpiryTimer=null;if(leaderboardRefreshTimer)clearInterval(leaderboardRefreshTimer);if(leaderboardDebounce)clearTimeout(leaderboardDebounce);realtime=null;leaderboardRealtime=null;leaderboardRefreshTimer=null;await sb.auth.signOut();currentUser=null;activeId=null;await enter()};
@@ -320,6 +320,40 @@ function drawPeople(){
  });
  if(!filtered.length){box.append(el("p","muted","No matching people."));inv.append(el("p","muted","No people available."))}
 }
+async function loadWeeklyAwardAdmin(){
+ const box=$("weeklyAwardAdminList");box.textContent="Loading award records…";
+ const {data,error}=await sb.from("weekly_airtime_awards").select("id,week_start,winner_display_name,amount_ngn,status,delivery_reference").order("week_start",{ascending:false}).limit(12);
+ if(error){box.textContent="Could not load award records: "+error.message;return}
+ box.replaceChildren();
+ if(!data?.length){box.append(el("p","muted","No weekly awards have been finalised yet."));return}
+ data.forEach(a=>{
+  const row=el("div","weekly-award-row");
+  const info=el("span","",a.winner_display_name+" · "+a.week_start+" · ₦"+a.amount_ngn+" · "+a.status);
+  row.append(info);
+  if(a.status==="pending"){
+   const b=el("button","alt","Confirm sent");b.type="button";
+   b.onclick=async()=>{
+    const reference=prompt("Enter an optional airtime delivery reference. Leave blank if none is available.");
+    if(reference===null)return;
+    b.disabled=true;
+    const {error:confirmError}=await sb.rpc("admin_confirm_weekly_airtime_award",{p_award_id:a.id,p_delivery_reference:reference.trim()||null,p_admin_notes:null});
+    if(confirmError){say("profileStatus",confirmError.message,true);b.disabled=false;return}
+    say("profileStatus","Weekly airtime marked as sent.");await loadWeeklyAwardAdmin();
+   };
+   row.append(b);
+  }
+  box.append(row);
+ });
+}
+$("finalizePreviousWeekBtn").onclick=async()=>{
+ const now=new Date(),monday=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+ monday.setDate(monday.getDate()-((monday.getDay()+6)%7)-7);
+ const weekStart=monday.getFullYear()+"-"+String(monday.getMonth()+1).padStart(2,"0")+"-"+String(monday.getDate()).padStart(2,"0");
+ const b=$("finalizePreviousWeekBtn");b.disabled=true;
+ const {data,error}=await sb.rpc("admin_finalize_weekly_airtime_award",{p_week_start:weekStart});
+ if(error)say("profileStatus",error.message,true);else say("profileStatus",data?.length?"Previous week's ₦500 airtime winner has been finalised.":"No award was created.");
+ await loadWeeklyAwardAdmin();b.disabled=false;
+};
 function drawLeaderboard(){
  const box=$("leaderboard");box.replaceChildren();
  people.slice().sort((a,b)=>(b.total_points||0)-(a.total_points||0)).forEach(p=>{
