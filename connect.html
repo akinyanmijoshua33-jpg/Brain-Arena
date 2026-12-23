@@ -207,12 +207,18 @@ async function enter(){
 $("login").onsubmit=async e=>{e.preventDefault();$("loginBtn").disabled=true;const {error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)say("authStatus",error.message,true);else await enter();$("loginBtn").disabled=false};
 $("signOut").onclick=async()=>{if(realtime)await sb.removeChannel(realtime);if(leaderboardRealtime)await sb.removeChannel(leaderboardRealtime);if(statusRealtime)await sb.removeChannel(statusRealtime);if(statusExpiryTimer)clearInterval(statusExpiryTimer);statusRealtime=null;statusExpiryTimer=null;if(leaderboardRefreshTimer)clearInterval(leaderboardRefreshTimer);if(leaderboardDebounce)clearTimeout(leaderboardDebounce);realtime=null;leaderboardRealtime=null;leaderboardRefreshTimer=null;await sb.auth.signOut();currentUser=null;activeId=null;await enter()};
 async function loadAll(){
- const {data:profile}=await sb.from("connect_profiles").select("display_name,username").eq("user_id",currentUser.id).maybeSingle();
- $("displayName").value=profile?.display_name||currentUser.user_metadata?.display_name||"";$("helloLine").textContent="Hello, "+(profile?.display_name||currentUser.user_metadata?.display_name||"Joshua");
- const {data:directory,error}=await sb.rpc("connect_student_directory");
- if(error){say("profileStatus",error.message,true);return}
- people=directory||[];drawPeople();drawLeaderboard();
+ // Conversations load independently; the directory RPC must never hold up Chats.
+ const profilePromise=sb.from("connect_profiles").select("display_name,username").eq("user_id",currentUser.id).maybeSingle();
+ const directoryPromise=sb.rpc("connect_student_directory");
+ $("helloLine").textContent="Hello, "+(currentUser.user_metadata?.display_name||"Joshua");
+ $("threads").replaceChildren(el("p","muted","Loading your chats…"));
  await loadThreads();
+ const [{data:profile},{data:directory,error}]=await Promise.all([profilePromise,directoryPromise]);
+ const displayName=profile?.display_name||currentUser.user_metadata?.display_name||"Joshua";
+ $("displayName").value=profile?.display_name||currentUser.user_metadata?.display_name||"";
+ $("helloLine").textContent="Hello, "+displayName;
+ if(error){say("profileStatus",error.message,true);return}
+ people=directory||[];drawPeople();drawLeaderboard();renderThreads();
 }
 async function refreshLeaderboard(){if(!currentUser)return;const {data,error}=await sb.rpc("connect_student_directory");if(error){console.warn("Leaderboard auto-refresh:",error.message);return}people=data||[];drawPeople();drawLeaderboard()}
 function scheduleLeaderboardRefresh(){if(leaderboardDebounce)clearTimeout(leaderboardDebounce);leaderboardDebounce=setTimeout(()=>refreshLeaderboard(),450)}
@@ -331,26 +337,34 @@ $("saveName").onclick=async()=>{
  if(error)say("profileStatus",error.message,true);else{say("profileStatus","Display name saved to your Brain Arena profile.");await loadAll()}
  $("saveName").disabled=false;
 };
-async function loadThreads(){
- const {data:members,error}=await sb.from("connect_conversation_members").select("conversation_id,last_read_at,member_role").eq("user_id",currentUser.id).is("archived_at",null);
- if(error){$("threads").textContent=error.message;return}
- const ids=(members||[]).map(m=>m.conversation_id);threads=[];
- if(ids.length){
-  const {data:rows,error:ce}=await sb.from("connect_conversations").select("id,title,conversation_type,description,created_at").in("id",ids).order("created_at",{ascending:false});
-  if(ce){$("threads").textContent=ce.message;return}
-  const {data:allMembers}=await sb.from("connect_conversation_members").select("conversation_id,user_id").in("conversation_id",ids);
-  threads=(rows||[]).map(t=>{
-   const other=(allMembers||[]).filter(m=>m.conversation_id===t.id&&m.user_id!==currentUser.id);
-   const names=other.map(m=>people.find(p=>p.user_id===m.user_id)?.display_name).filter(Boolean);
-   return {...t,memberCount:(allMembers||[]).filter(m=>m.conversation_id===t.id).length,displayTitle:t.conversation_type==="direct"?(names[0]||"Direct message"):(t.title||"Reading group")};
-  });
- }
+function renderThreads(){
  const box=$("threads");box.replaceChildren();
  for(const t of threads){
   const line=el("div","thread");const b=el("button","",t.displayTitle||t.title||"Direct message");b.appendChild(el("small","",t.conversation_type==="group"?"Reading group":"Direct message"));b.onclick=()=>openChat(t.id);
   line.append(b);box.append(line);
  }
- if(!threads.length)box.append(el("p","muted","No conversations yet. Message someone or create a reading group."));drawCommunities();
+ if(!threads.length)box.append(el("p","muted","No conversations yet. Message someone or create a reading group."));
+ drawCommunities();
+}
+async function loadThreads(){
+ const {data:members,error}=await sb.from("connect_conversation_members").select("conversation_id,last_read_at,member_role").eq("user_id",currentUser.id).is("archived_at",null);
+ if(error){$("threads").textContent=error.message;return}
+ const ids=(members||[]).map(m=>m.conversation_id);threads=[];
+ if(ids.length){
+  const [conversationsResult,membersResult]=await Promise.all([
+   sb.from("connect_conversations").select("id,title,conversation_type,description,created_at").in("id",ids).order("created_at",{ascending:false}),
+   sb.from("connect_conversation_members").select("conversation_id,user_id").in("conversation_id",ids)
+  ]);
+  const {data:rows,error:ce}=conversationsResult;
+  if(ce){$("threads").textContent=ce.message;return}
+  const allMembers=membersResult.data||[];
+  threads=(rows||[]).map(t=>{
+   const other=allMembers.filter(m=>m.conversation_id===t.id&&m.user_id!==currentUser.id);
+   const names=other.map(m=>people.find(p=>p.user_id===m.user_id)?.display_name).filter(Boolean);
+   return {...t,memberCount:allMembers.filter(m=>m.conversation_id===t.id).length,displayTitle:t.conversation_type==="direct"?(names[0]||"Direct message"):(t.title||"Reading group")};
+  });
+ }
+ renderThreads();
 }
 async function openDirect(target,name){
  say("chatStatus","Opening conversation…");
