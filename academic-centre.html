@@ -246,7 +246,7 @@ async function loadTopicPractice(topicId,area,difficulty,button){
      const saved=Array.isArray(submitted.data)?submitted.data[0]:submitted.data;
      if(!saved)throw new Error("No answer result was returned. Please try again.");
      const right=saved.is_correct===true;
-     if(right&&saved.newly_scored)correct++;
+     if(right)correct++;
      [...options.children].forEach(x=>{
       const optionLetter=x.textContent.slice(0,1);
       if(optionLetter===saved.correct_option)x.classList.add("correct");
