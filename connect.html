@@ -232,7 +232,7 @@ async function loadStatuses(){
  rows.forEach(s=>{if(!map.has(s.user_id))map.set(s.user_id,[]);map.get(s.user_id).push(s)});
  statusGroups=[...map.entries()].map(([user_id,items])=>({user_id,items})).sort((a,b)=>(a.user_id===currentUser.id?-1:b.user_id===currentUser.id?1:new Date(b.items[0].created_at)-new Date(a.items[0].created_at)));
  row.replaceChildren();
- const add=el("button","status-story status-story-add");add.type="button";add.append(el("span","status-story-ring",el("span","","+")),el("span","status-story-name","My status"));add.onclick=openStatusComposer;row.append(add);
+ const add=el("button","status-story status-story-add");add.type="button";const addRing=el("span","status-story-ring");addRing.append(el("span","","+"));add.append(addRing,el("span","status-story-name","My status"));add.onclick=openStatusComposer;row.append(add);
  for(const group of statusGroups){const latest=group.items[0],card=el("button","status-story");card.type="button";const ring=el("span","status-story-ring");ring.append(el("span","",statusInitials(statusOwnerName(group.user_id))));card.append(ring);
   if(latest.media_path&&latest.media_type==="image"){const url=await statusMediaUrl(latest.media_path);if(url){const img=document.createElement("img");img.src=url;img.alt="Status preview";card.prepend(img)}}
   else if(latest.media_path&&latest.media_type==="video"){const url=await statusMediaUrl(latest.media_path);if(url){const v=document.createElement("video");v.src=url;v.muted=true;v.playsInline=true;card.prepend(v)}}
