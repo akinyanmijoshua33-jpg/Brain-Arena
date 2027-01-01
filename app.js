@@ -84,5 +84,5 @@ $("finalizeAirtimeWeek").onclick=async()=>{
  else{msg.className="success";msg.textContent=data&&data.length?"Winner recorded: "+data[0].winner_display_name+" — ₦500 pending delivery confirmation.":"Week finalized."}
  btn.disabled=false;await loadWeeklyAirtimeAwards();
 };
-$("year").textContent=new Date().getFullYear();if(new URLSearchParams(location.search).get("open")==="admin"){$("adminOpen").click()}
+$("year").textContent=new Date().getFullYear();const requestedPage=new URLSearchParams(location.search).get("open");if(requestedPage==="admin"){$("adminOpen").click()}else if(requestedPage==="premium"){show("payment")}
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
