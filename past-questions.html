@@ -147,7 +147,8 @@ footer{text-align:center;color:var(--muted);padding:20px;font-size:12px}
 <section id="reviewCard" class="card hidden">
 <h2>Answer review</h2>
 <p id="reviewSummary"></p>
-<div id="reviewList"></div>
+<button id="viewAnswersBtn" class="alt" type="button" aria-expanded="false">VIEW ANSWERS</button>
+<div id="reviewList" class="hidden"></div>
 <button id="newSetBtn" class="alt">Choose another set</button>
 </section>
 </section>
@@ -262,9 +263,11 @@ async function finishSet(confirmBeforeSubmit=true){
   item.append(heading,your,correct,why);list.appendChild(item);
  });
  const correct=Number(summary.correct_count),wrong=Number(summary.wrong_count),percent=Number(summary.score_percent);
- say("reviewSummary","SUBMITTED RESULT · "+correct+"/80 correct · "+wrong+" incorrect · "+percent.toFixed(1)+"% score. All 80 saved answers are shown below, including the correct answers and explanations.");
+ $("reviewList").classList.add("hidden");$("viewAnswersBtn").textContent="VIEW ANSWERS";$("viewAnswersBtn").setAttribute("aria-expanded","false");
+ say("reviewSummary","SUBMITTED RESULT · "+correct+"/80 correct · "+wrong+" incorrect · "+percent.toFixed(1)+"% score. Tap VIEW ANSWERS to inspect all 80 saved responses, correct answers and explanations.");
 }
 $("submitSetBtn").onclick=()=>finishSet(true);
+$("viewAnswersBtn").onclick=()=>{const list=$("reviewList"),open=list.classList.toggle("hidden");$("viewAnswersBtn").textContent=open?"VIEW ANSWERS":"HIDE ANSWERS";$("viewAnswersBtn").setAttribute("aria-expanded",String(!open));};
 $("newSetBtn").onclick=()=>{$("reviewCard").classList.add("hidden");$("quizCard").classList.add("hidden");say("status","Choose another set or repeat this one.")};
 $("forgotPasswordBtn").onclick=async()=>{
  const email=$("email").value.trim().toLowerCase(),btn=$("forgotPasswordBtn");
